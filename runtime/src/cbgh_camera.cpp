@@ -24,7 +24,11 @@
 #include <cstring>
 #include <map>
 
-namespace cbgh::cheats { void Tick(PPCContext& ctx, uint8_t* base); }
+namespace cbgh::cheats
+{
+    void Tick(PPCContext& ctx, uint8_t* base);
+    bool AimTarget(uint8_t* base, const float eye[3], float at[3]);
+}
 
 using namespace cbgh;
 
@@ -38,6 +42,7 @@ namespace
     double Half(double degrees) { return std::tan(degrees * kDeg / 2); }
     float LoadF(uint8_t* base, uint32_t a) { uint32_t u = PPC_LOAD_U32(a); float f; std::memcpy(&f, &u, 4); return f; }
     void StoreF(uint8_t* base, uint32_t a, float f) { uint32_t u; std::memcpy(&u, &f, 4); PPC_STORE_U32(a, u); }
+    float s_eye[3], s_forward[3] = { 1, 0, 0 };    // of the play camera, for the tests' aim
     bool LogOn()
     {
         static const bool on = std::getenv("CBGH_CAMERA_LOG") != nullptr;
@@ -52,6 +57,14 @@ PPC_FUNC(sub_829C9660)
     __imp__sub_829C9660(ctx, base);
     PPCContext after = ctx;
     cheats::Tick(after, base);
+    if (float at[3]; cheats::AimTarget(base, s_eye, at))   // tests only
+    {
+        const double x = at[0] - s_eye[0], y = at[1] - s_eye[1], z = at[2] - s_eye[2];
+        const double turn = std::remainder(std::atan2(z, x) - std::atan2(s_forward[2], s_forward[0]), 2 * 180 * kDeg) / kDeg;
+        const double tilt = (std::atan2(y, std::hypot(x, z)) - std::asin(std::clamp(double(s_forward[1]), -1.0, 1.0))) / kDeg;
+        StoreF(base, command, float(-tilt * 0.3));
+        StoreF(base, command + 4, float(-turn * 0.3));
+    }
     double dx = 0, dy = 0;
     if (!options::MouseAim() || !options::MouseNative() || !TakeLookDelta(dx, dy) || (!dx && !dy))
         return;
@@ -111,5 +124,8 @@ PPC_FUNC(sub_82194290)
         ctx.f2.f64 = float(ctx.f2.f64 / (renderer::DisplayAspect() / (16.0 / 9.0)));
     }
     __imp__sub_82194290(ctx, base);
+    if (from == kPlayCamera)
+        for (int i = 0; i < 3; i++)
+            s_forward[i] = LoadF(base, view + 176 + i * 4), s_eye[i] = LoadF(base, view + 192 + i * 4);
 }
 #endif
