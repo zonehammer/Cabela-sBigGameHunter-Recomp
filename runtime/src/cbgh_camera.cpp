@@ -57,6 +57,20 @@ PPC_FUNC(sub_829C9660)
     __imp__sub_829C9660(ctx, base);
     PPCContext after = ctx;
     cheats::Tick(after, base);
+    if (LogOn())   // does the hunter move on every frame while walking?
+    {
+        static float s_was[3];
+        static int s_frames = 0, s_moved = 0;
+        const uint32_t players = PPC_LOAD_U32(0x82D5F620), player = players ? PPC_LOAD_U32(players + 4) : 0;
+        if (player)
+        {
+            const float x = LoadF(base, player + 232), z = LoadF(base, player + 240);
+            s_moved += x != s_was[0] || z != s_was[2];
+            s_was[0] = x, s_was[2] = z;
+            if (++s_frames == 60)
+                Log("Hunter: moved on %d of 60 frames, now at %.2f %.2f", s_moved, x, z), s_frames = s_moved = 0;
+        }
+    }
     if (float at[3]; cheats::AimTarget(base, s_eye, at))   // tests only
     {
         const double x = at[0] - s_eye[0], y = at[1] - s_eye[1], z = at[2] - s_eye[2];

@@ -88,7 +88,7 @@ namespace
     }
 
     // Whether a mouse button's binding presses this pad button. ATTACK and AIM go by what the
-    // player is doing (input.cpp); as Shadow they are other buttons than as Jack.
+    // player is doing (input.cpp); in Dead to Rights the dog has other buttons.
     bool Presses(const std::string& binding, const std::string& pad)
     {
 #if GAME_CBGH

@@ -36,8 +36,8 @@ The F1 menu over the running game, and the game itself:
 
 | | |
 |:---:|:---:|
-| <img src="docs/screenshots/f1-menu.jpg" alt="The F1 menu over the game"> | <img src="docs/screenshots/gameplay.jpg" alt="In the desert outside Dubai"> |
-| <img src="docs/screenshots/prompts.jpg" alt="Keyboard prompts in the game's own style"> | <img src="docs/screenshots/f1-effects.jpg" alt="The F1 menu, Effects page"> |
+| <img src="docs/screenshots/f1-menu.jpg" alt="The F1 menu over the game, Effects page"> | <img src="docs/screenshots/gameplay.jpg" alt="In the woods of Montana"> |
+| <img src="docs/screenshots/prompts.jpg" alt="Keyboard prompts in the game's own style"> | <img src="docs/screenshots/savanna.jpg" alt="A hartebeest on the savanna"> |
 
 At 21:9:
 
@@ -47,39 +47,38 @@ At 21:9:
 
 | | |
 |---|---|
-| **Frame rate** | 60 by default; 30 (the game's own), 40, 120 and up to your monitor's rate, at the right game speed |
+| **Frame rate** | 60 by default; 30, 40, 120 and up to your monitor's rate, at the right game speed |
 | **Resolution** | 720p, 1440p or 4K |
 | **Ultrawide** | 21:9 and 32:9 with a wider view and nothing stretched, fitted to your screen or window, or chosen by hand (with bars on a 16:9 screen). The HUD and menus keep their shape in the middle. Story scenes are wide too, or stay 16:9 if you prefer |
-| **Field of view** | 60 to 110 degrees (the game's own is 70), changes straight away; story scenes keep their framing. How much you see while aiming has a slider of its own |
+| **Field of view** | 50 to 110 degrees (the game's own is 62). How much you see while aiming has a slider of its own |
 | **V-Sync and pacing** | Each frame is shown for the same number of screen refreshes when the frame rate divides evenly into your monitor's |
 | **Handheld preset** | One button: 720p with upscaling at an even 40 FPS |
 | **Mouse aim** | The mouse turns the view directly, 1:1, not through a pretend stick; play with WASD or your own key bindings |
 | **Button prompts** | A B X Y, PlayStation or keyboard / mouse, drawn in the style of the game's own; they follow what you are using, or you pick |
-| **Game effects** | Strength of the game's glow, motion blur, distance blur, colour effects and camera shake, from none to as designed |
+| **Game effects** | Strength of the game's glow, motion blur and distance blur, from none to as designed |
 | **Picture** | FXAA and SMAA, AMD FSR and CAS, NVIDIA NIS, 16x texture filtering, brightness, contrast, gamma, colour and screen filters |
 | **Controls** | Controllers with adjustable stick dead zones, vibration, and a controller test |
-| **Cheats** | God mode for you and for your squad, one-hit kills, endless ammo and all chapters unlocked, all off unless you turn them on |
+| **Cheats** | No damage, endless ammo, one-shot kills, animals that don't notice you, endless hunter sense, frozen animals and all equipment, all off unless you turn them on |
 | **Launcher and F1 menu** | In the style of the game's own menus; both work with a controller (Back + Start opens the F1 menu) |
+| **Startup films** | Skipped unless you want to see them |
 | **Saves** | Backed up when you start the game |
-| **Languages** | English, German and Italian (what the disc has) |
 
 ## Status
 
-**Version 0.1.0, the first one.** The game starts, begins a new campaign and plays. It has been played from the opening
-into chapter 4 in one sitting of almost an hour, and Resume Game carries on from there. All the campaign's levels have been
-opened and played for a moment, and the story runs at the same speed at 30, 60 and 120 FPS.
+**Version 0.1.0, the first one.** The game starts, begins a new career, saves, loads and plays. Each of the 17 career maps
+and 35 instant hunts has been opened for a moment, and the game runs at the same speed from 30 to 240 FPS.
 Nobody has played it from start to finish yet, so please
 [report](https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp/issues) what you find.
 
-Not tested yet: the chapters after that from start to finish, a real ultrawide monitor, 32:9, DLC, handheld PCs and Linux.
-Online play isn't supported.
+Not tested yet: finishing hunts and seasons one after another, long sessions, a real ultrawide monitor, DLC, handheld PCs and
+Linux. Two cheats, unnoticed and all equipment, have not been compared with and without. Online features aren't supported.
 
-Only the European disc with English, German and Italian is supported (title ID 41560800, media ID 26721823).
+Only the disc for the USA and Europe is supported (title ID 41560800, media ID 07DF5897). It is in English only.
 
 ## Installing (Windows 10/11, 64-bit)
 
 You need your own Cabela's Big Game Hunter disc image, or the folder of an already extracted disc, and about 12 GB of free space
-(the extracted disc takes 6 GB of it), besides the disc image itself.
+(the extracted disc takes 3 GB of it), besides the disc image itself.
 
 1. Download **CBGHSetup.exe** from the
    [latest release](https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp/releases/latest).
@@ -130,7 +129,7 @@ for x64, then run on a small runtime that plays the part of the console.
 
 ## Credits
 
-- **Jeffers** on Discord: the artwork and icons.
+- The artwork and icons were supplied for this project.
 - [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) (hedge-dev): the recompiler.
 - [Xenia Canary](https://github.com/xenia-canary/xenia-canary): the resolve readback /
   downscale and the reference for host occlusion queries.

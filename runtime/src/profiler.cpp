@@ -155,7 +155,7 @@ namespace cbgh::profiler
                 FILE* f = std::fopen("profile.txt", "w");
                 if (f)
                 {
-                    std::fprintf(f, "# FR profile: %.1f s, %llu rounds (%.0f/s), %llu samples\n", elapsed,
+                    std::fprintf(f, "# CBGH profile: %.1f s, %llu rounds (%.0f/s), %llu samples\n", elapsed,
                                  (unsigned long long)rounds, rounds / elapsed, (unsigned long long)samples);
                     std::fprintf(f, "# write-watch faults %.0f/s, watch calls %.0f/s\n",
                                  (faults1 - faults0) / elapsed, (protects1 - protects0) / elapsed);

@@ -43,26 +43,24 @@ namespace cbgh::keybinds
         { "dpad_left", "Left: night vision", "LEFT, N" },
         { "dpad_right", "D-pad right", "RIGHT" },
 #else
-        // What each does is from the game's own table of actions and buttons (MenuInputMapArray in
-        // Coalesced_*.bin), and the keys are those of its PC version, listed there as well.
-        // R3 and D-pad down aren't named in it.
-        { "a", "A: sprint, cover, use", "SPACE" },
-        { "b", "B: melee, vault, back", "LSHIFT, BACKSPACE" },
-        { "x", "X: reload, pick up", "R" },
-        { "y", "Y: change weapon", "E" },
-        { "lb", "LB: grenade", "Q" },
-        { "rb", "RB: squad command", "F" },
-        { "lt", "LT: aim", "Z" },
-        { "rt", "RT: shoot", "X" },
-        { "lthumb", "L3: crouch", "LCTRL" },
-        { "rthumb", "R3", "V" },
+        // As on the game's own Controls page (Set 1).
+        { "a", "A: use, action", "SPACE, E" },
+        { "b", "B: crouch, back", "LCTRL, BACKSPACE" },
+        { "x", "X: reload", "R" },
+        { "y", "Y: look at", "V" },
+        { "lb", "LB: adrenaline", "Q" },
+        { "rb", "RB: hunter sense", "F" },
+        { "lt", "LT: aim, zoom", "Z" },
+        { "rt", "RT: fire", "X" },
+        { "lthumb", "L3: inventory", "I" },
+        { "rthumb", "R3: item", "G" },
         { "start", "Start: pause", "ENTER, ESC, P" },
-        { "back", "Back: objectives, intel", "TAB, I" },
-        { "dpad_up", "Up: weapon mode", "UP, C" },
-        { "dpad_down", "D-pad down", "DOWN" },
-        { "dpad_left", "Left: last grenade type", "LEFT, 1" },
-        { "dpad_right", "Right: next grenade type", "RIGHT, 2" },
-        { "sprint", "Sprint, cover (as A)", "NONE" },
+        { "back", "Back: PDA", "TAB" },
+        { "dpad_up", "Up: scope closer", "UP" },
+        { "dpad_down", "Down: scope wider", "DOWN" },
+        { "dpad_left", "Left: next firearm", "LEFT, 1" },
+        { "dpad_right", "Right: scope on, off", "RIGHT, 2" },
+        { "sprint", "Use, action (as A)", "NONE" },
 #endif
     };
     inline constexpr int kActionCount = int(sizeof(kActions) / sizeof(kActions[0]));

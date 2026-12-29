@@ -43,7 +43,7 @@ namespace
     // ---- XOVERLAPPED { be32 InternalLow (result), InternalHigh (length), InternalContext,
     //      hEvent, pCompletionRoutine, dwCompletionContext, dwExtendedError } ----
     // The extended error of a finished request, as the console gives it: 0x8007xxxx (an HRESULT).
-    // Spec Ops compares with exactly that ("no such save" is not a broken save).
+    // Games compare with exactly that ("no such save" is not a broken save).
     constexpr uint32_t Extended(uint32_t error) { return error && error < 0x10000 ? 0x80070000u | error : error; }
     void CompleteOverlapped(uint32_t ov, uint32_t result, uint32_t extendedError, uint32_t length)
     {

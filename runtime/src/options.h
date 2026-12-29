@@ -224,9 +224,8 @@ namespace cbgh::options
     void SetHideBorders(bool v);
     // The game's motion blur, depth of field and camera shake (with its film
     // shake), on as designed (cbgh.ini motion_blur / depth_of_field / camera_shake).
-    // The game's language (the console's number for it: 1 English, 3 German,
-    // 6 Italian, the three on the disc); cbgh.ini language, 0 = the
-    // Windows language when it is one of those, else English. Restart.
+    // The game's language (the console's number for it: 1, English, is the only
+    // one on the disc).
     int Language();
     int LanguageSetting();
     void SetLanguage(int v);

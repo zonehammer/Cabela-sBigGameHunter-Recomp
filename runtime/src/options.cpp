@@ -432,7 +432,7 @@ namespace cbgh::options
         std::fprintf(f, "motion_blur = %d\ndepth_of_field = %d\ncamera_shake = %d\n", s_motionBlur.load(), s_depthOfField.load(),
                      s_cameraShake.load());
 #endif
-        std::fprintf(f, "# language: 0 = Windows' language if the game has it, else English; 1 = English, 3 = German, 6 = Italian (text and subtitles; restart)\n");
+        std::fprintf(f, "# language: the disc has English only (0)\n");
         std::fprintf(f, "language = %d\n", s_language.load());
         std::fprintf(f, "# shader_preload: 1 = build every cached shader before the first frame (slower start, no pop-in); 0 = build them in the background while the game starts\n");
         std::fprintf(f, "shader_preload = %d\n", s_shaderPreload.load());
@@ -991,9 +991,7 @@ namespace cbgh::options
         int windows = os::UserLanguageId();   // primary language id (LANG_*)
         switch (windows)
         {
-        case 0x07: return 3;   // German
-        case 0x10: return 6;   // Italian
-        default: return 1;     // English
+        default: return 1;     // English, the only one on the disc
         }
     }
     int LanguageSetting() { return s_language.load(std::memory_order_relaxed); }

@@ -26,8 +26,8 @@ body:
     id: what
     attributes:
       label: What happened
-      description: Where in the game (chapter, level, menu, cutscene) and what you were doing.
-      placeholder: "Chapter 2, after the train scene, the game froze on a black screen."
+      description: Where in the game (hunt, menu, cutscene) and what you were doing.
+      placeholder: "Second hunt in Montana, after the talk with the guide, the game froze on a black screen."
     validations:
       required: true
   - type: dropdown

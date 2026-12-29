@@ -1,53 +1,47 @@
 # Hand-over notes
 
-Cabela's Big Game Hunter, European disc (En, De, It), title ID 41560800, media ID 26721823, image base 0x82000000, Unreal
-Engine 3. Runtime, launcher and tools come from Dead to Rights: Retribution 0.2.0, by way of Afro Samurai 0.2.0.
+Cabela's Big Game Hunter (2007, Fun Labs), disc for the USA and Europe, English only, title ID 41560800, media ID 07DF5897,
+entry 0x82431E00, image base 0x82000000. Runtime, launcher and tools come from the earlier recomps.
 
 | Functions hooked | File | Why |
 |---|---|---|
-| sub_8232D6B0 | cbgh_script.cpp | FindFunctionChecked: every event the engine sends to scripts and levels. Title screen fix, cheats, mouse aim, test commands |
-| sub_823AA248 | cbgh_movies.cpp | startup logos |
-| sub_823A9530, sub_823A9BF8, sub_82C6F3C0 | cbgh_movies.cpp | PlayMovie, StopMovie and the levels' film step: a film asked for while another plays is played after it |
-| sub_8264C2C8 | cbgh_camera.cpp | GetFOVAngle: field of view, view while aiming, ultrawide |
-| sub_82BD90C8 | cbgh_camera.cpp | the matrix the markers go by (it builds its own from the game's angle) |
-| sub_826496A8, sub_8286C700 | cbgh_effects.cpp | CalcSceneView and the new view: effect strengths, wider picture |
-| sub_824D4640 | cbgh_effects.cpp | camera shake |
+| sub_823CEFC0, sub_823C6F38 | cbgh_fps.cpp | "is a picture due" (the game's own 100 FPS limit, a busy wait) and the time step (whole milliseconds were too coarse) |
+| sub_8247D560 | gpu_wait.cpp | Direct3D's fence wait: sleeps instead of spinning |
+| sub_822136B8 | cbgh_scripts.cpp | luaL_loadbuffer: the game's texts and scripts, changed as they load |
+| sub_82245230, sub_82245C60, sub_82246F20, sub_82247988 | cbgh_scripts.cpp | compiled menu files; a text there can only be replaced by one of the same length |
+| sub_829C9660 | cbgh_camera.cpp | the view's turn and tilt: mouse 1:1 |
+| sub_82194290 | cbgh_camera.cpp | the picture's camera: field of view, view while aiming, ultrawide (only its height / width value) |
+| sub_821C32C0, sub_821C2D98, sub_829793A8 | cbgh_effects.cpp | motion blur, distance blur, glow |
+| sub_82933320, sub_823628B0 | cbgh_cheats.cpp | what animals and people lose: one-shot kills |
 
-The head of each file says how it works and where the values are. The button prompts need no hook: prompts.cpp and
-cbgh_prompt_icons.h draw them into the game's own textures as they load.
+The other cheats set the developers' own switches (addresses at the head of cbgh_cheats.cpp). The head of each file says how
+it works. The button prompts need no hook: prompts.cpp and cbgh_prompt_icons.h draw them into the game's textures as they load.
 
 Causes worth knowing
-- **Title screen without "Press Start"**, about every second start: the title level opens in two rounds and loads faster than
-  its own four second fade (cbgh_script.cpp).
-- **The Edge stayed black from the chapter list**: its film is asked for before the loading film ends, and was dropped.
-- Text and settings are in `SRGame\CookedXenon\Coalesced_*.bin`. The game knows the files' sizes, so a changed copy must be
-  exactly as long (cbgh_words.cpp).
-- One-hit kills raise the damage done. Lowering the enemies' health made the epilogue's soldiers attack.
-- The game's angle is 70 degrees in play, 60 aiming, 65 in story scenes.
-- Ultrawide: the HUD is narrowed as its draws go by (`FrNarrowHud` in the Xenia patch, by vertex shader and matrix). Pieces
-  that touch a side of the picture are left alone. Films, the title and loading pictures are shown 16:9.
-- Reconfiguring CMake puts the Xenia patch back: regenerate `patches/xenia-cbgh.patch` after any edit there.
+- **Ultrawide HUD:** `FrNarrowHud` in the Xenia patch, by vertex shader E56CF234FFF97EBB. It draws from a changed copy of the
+  corners; changing the game's own corners in place moved letters by half. Pieces at the picture's sides are pushed out. The scope
+  and the PDA are 3D models and need nothing.
+- **Broken first picture of a map:** full-screen copies were skipped while their shaders were being built. Small draws without
+  an index list now wait for theirs (pipeline_cache.cc).
+- Animals and people lose health in different functions. The player: health at +412, position at +232.
+- Glow is only 0.1 in the levels looked at, so its slider shows little. Motion blur comes after a shot, when hurt and with hunter
+  sense.
+- Reconfiguring CMake puts the Xenia patch back: regenerate `patches/xenia-cbgh.patch` (CRLF) after any edit there.
 - After a new hook, add it to `ci/stub_ppc` (configure a second build folder with `-DCBGH_CI_STUB=ON` to check).
-
-Unreal's objects: name +0x2C, outer +0x28, class +0x34. Class or struct: parent +0x3C, first field +0x44. Field: next +0x40,
-place in the object +0x58, a boolean's mask +0x78. ProcessEvent is at +252 of the function table. `cbgh_script.h` finds
-fields by name, so few places are written down.
 
 Launcher and F1 menu
 - Pictures in `launcher/art` come from `tools/make_menu_art.py` and the project's artwork; nothing is from the game.
-- `launcher/gameart.h` draws the letters at run time with Bahnschrift, which Windows has. No font is shipped. Without it:
-  Arial, narrowed.
+- `launcher/gameart.h` draws the letters at run time with Bahnschrift, which Windows has. No font is shipped.
 - The same look is written twice: `launcher/menu_ui.h` (GDI+) and `runtime/src/gpu/xenia_bridge.cpp` (ImGui).
 
-Tests: `CBGH_AUTOPRESS` with `CBGH_AUTOPRESS_DELAY`; `CBGH_COMMANDS="12:open TheLine_P?mission=SP_Desert01_p?GAME=SRAssets.YGameInfo_SP_Content"`
-gives the game a console command after so many seconds (that one opens a level); `CBGH_TEST_VOLUME=5` plays quietly (percent);
-`CBGH_DUMP_FRAMES`, `CBGH_CAMERA_LOG=1`, `CBGH_EFFECTS_LOG=1`, `CBGH_TRACE_MOVIES=1`, `CBGH_TRACE_SCRIPT=<name>`.
-Fixes that can be turned off: `CBGH_NO_TITLE_FIX=1`, `CBGH_NO_MOVIE_RETRY=1`, `CBGH_NO_DATA_PATCH=1`.
+Tests: `CBGH_AUTOPRESS` with `CBGH_AUTOPRESS_DELAY`; `CBGH_COMMANDS="10:startmission r3a2$missionih1$1*0;22:go_to_animal 1"` runs
+a command after so many seconds (each needs a value): startmission, go_to_animal, aim_at_animal, hurt_me, weather,
+endMissionSuccess. Career maps are `<map>$mission0$0` with r1c1, r1c2, r2c1, r2c2, r1d1, r1d2, r3a2, r4d1, r4d2, r3b1, r3b2,
+r4c1, r5c1, r6c1, r6c2, r5d1, r5d2. Also `CBGH_DUMP_FRAMES`, `CBGH_CAMERA_LOG=1` (also counts the frames the hunter moves on),
+`CBGH_EFFECTS_LOG=1`, `CBGH_TRACE_HEALTH=1`, `CBGH_MENU_TRACE`, `CBGH_TEST_VOLUME=5`.
+Fixes that can be turned off: `CBGH_NO_FPS_UNLOCK=1`, `CBGH_NO_DATA_PATCH=1`, `CBGH_NO_SKIP_INTRO=1`.
 
-Button pictures follow the device in use; with both in use at once the one that has the lead keeps it until it has rested for half a
-second (`NoteDevice` in `input.cpp`; test step `DEVICE:0`, `1` or `2` for both).
-
-Played by the user: the opening into chapter 4 in one session of 54 minutes; Resume Game goes on from there.
-
-Not checked: chapters 4 to 15 from start to finish, 32:9 and a real ultrawide monitor, markers over enemies (their place is
-calculated, one came up in a test at 16:9 only), squad god mode saving somebody, DLC, multiplayer, sound by ear, handhelds, Linux.
+Checked: all 17 career maps and 35 instant hunts open without a crash, 32 starts in a row, a saved game goes on into a level,
+30 to 240 FPS at the right speed, 21:9 and 32:9.
+Not checked: hunts and seasons from start to finish, long sessions, a real ultrawide monitor, the F1 menu with a real controller,
+unnoticed and all equipment compared on and off, DLC, sound by ear, handhelds, Linux.

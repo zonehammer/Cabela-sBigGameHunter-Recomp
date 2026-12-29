@@ -80,10 +80,10 @@ Controllers: XInput, PlayStation 4/5 (USB or Bluetooth), Switch Pro and others.
 PlayStation buttons map by position: Cross = A, Circle = B, Square = X,
 Triangle = Y, Options = Start, Share/Create or touchpad click = Back.
 
-Keyboard and mouse: WASD move, the mouse turns the camera and aims, left click shoot,
-right click grenade (left weapon in a VS), middle click zoom, Space jump, Left Shift
-melee / dash (Esc too, for back), F anchor, E swap / pick up weapon, R reload, Left Ctrl
-crouch, G grenade, Z / C quick turn, Enter or H harmonizer, Tab PDA, N night vision.
+Keyboard and mouse: WASD move, the mouse turns the view and aims, left click fire, right
+click aim, middle click or F hunter sense, Q adrenaline, Space or E use, Left Ctrl crouch,
+R reload, V look at, I inventory, G item, 1 next firearm, 2 scope on / off, Up / Down zoom the
+scope, Tab PDA, Esc pause, Backspace back.
 The cursor is hidden while you play; F1 or Alt+Tab frees it. With no controller
 connected, the game's button prompts show your keys and mouse buttons (Button prompts in the launcher or F1).
 

@@ -2,7 +2,7 @@
 
 Your own copy of the game goes here. Nothing in this folder is committed.
 
-After `python tools/prepare_game.py <path to your Spec Ops: The Line .iso>` it contains:
+After `python tools/prepare_game.py <path to your Cabela's Big Game Hunter .iso>` it contains:
 
 ```
 game/extracted/   files from the disc (default.xex and the game's data)
