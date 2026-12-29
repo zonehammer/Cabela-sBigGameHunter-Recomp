@@ -78,6 +78,13 @@ namespace cbgh::renderer_host
     void WatchPhysical(uint32_t physStart, uint32_t length) { cbgh::WatchPhysical(physStart, length); }
     void SetPhysicalWriteCallback(void (*callback)(uint32_t, uint32_t)) { cbgh::SetPhysicalWriteCallback(callback); }
     void UnwatchPhysical(uint32_t start, uint32_t length) { cbgh::UnwatchPhysical(start, length); }
+    uint32_t AllocateScratch(uint32_t size)
+    {
+        const uint32_t phys = cbgh::g_mem.physical.Alloc(size, 0x10000);
+        if (phys)
+            cbgh::g_mem.Commit(cbgh::PhysicalToView(phys, 0xE0000000), size);
+        return phys;
+    }
     void WorldTextureSeen(uint32_t phys, uint8_t* data, uint32_t format, uint32_t w, uint32_t h, bool tiled,
                           uint32_t endian, uint32_t pitch, uint32_t mipPhys, uint8_t* mipData, uint32_t mipSize,
                           uint32_t baseSize)

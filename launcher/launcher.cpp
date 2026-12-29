@@ -118,10 +118,10 @@ namespace
         kFps = 100, kUltrawide, kWideScenes, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kAntialiasing,
         kMouseAim, kMouseNative, kSensitivity, kInvertY, kVibration,
-        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kScreenFilter, kFilterStrength, kBloom, kMotion, kDof, kColourFx, kShake, kAimView, kFov, kAsyncShaders, kShaderPreload, kLanguage, kDeadLeft, kDeadRight,
+        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kScreenFilter, kFilterStrength, kBloom, kMotion, kDof, kAimView, kFov, kAsyncShaders, kShaderPreload, kDeadLeft, kDeadRight,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
-        kMonitor, kPadTest, kAchievements, kHandheld, kAddDlc, kCheatGod, kCheatOneHit, kCheatAmmo, kCheatSquad, kCheatChapters, kHelp, kTabFirst,   // the sections, in order
+        kMonitor, kPadTest, kAchievements, kHandheld, kAddDlc, kCheatGod, kCheatOneHit, kCheatAmmo, kCheatUnnoticed, kCheatSense, kCheatFreeze, kCheatItems, kHelp, kTabFirst,   // the sections, in order
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
 
         kKeyFirst = 300,                       // one combo per keybinds action
@@ -473,13 +473,13 @@ namespace
         s_ini.Set("bloom", Pos(kBloom));
         s_ini.Set("motion_strength", Pos(kMotion));
         s_ini.Set("dof_strength", Pos(kDof));
-        s_ini.Set("colour_strength", Pos(kColourFx));
-        s_ini.Set("shake_strength", Pos(kShake));
         s_ini.Set("god_mode", Checked(kCheatGod));
         s_ini.Set("one_hit_kills", Checked(kCheatOneHit));
         s_ini.Set("infinite_ammo", Checked(kCheatAmmo));
-        s_ini.Set("squad_god", Checked(kCheatSquad));
-        s_ini.Set("unlock_chapters", Checked(kCheatChapters));
+        s_ini.Set("unnoticed", Checked(kCheatUnnoticed));
+        s_ini.Set("hunter_sense", Checked(kCheatSense));
+        s_ini.Set("freeze_animals", Checked(kCheatFreeze));
+        s_ini.Set("unlock_items", Checked(kCheatItems));
         s_ini.Set("aim_view", Pos(kAimView));
         s_ini.Set("field_of_view", Pos(kFov));
         s_ini.Set("button_prompts", Selected(kPrompts));
@@ -496,11 +496,6 @@ namespace
         s_ini.Set("save_backups", Checked(kSaveBackups));
         s_ini.Set("async_shaders", Checked(kAsyncShaders));
         s_ini.Set("shader_preload", Checked(kShaderPreload));
-        {
-            static const int kLanguageIds[] = { 0, 1, 3, 6 };
-            int pick = Selected(kLanguage);
-            s_ini.Set("language", kLanguageIds[pick >= 0 && pick < 4 ? pick : 0]);
-        }
         s_ini.SetString("monitor", ChosenMonitor(Selected(kMonitor)));
         if (!s_ini.Save(s_iniPath))
             MessageBoxW(s_window, L"Could not save cbgh.ini.", L"Cabela's Big Game Hunter Launcher", MB_ICONERROR);
@@ -1407,16 +1402,7 @@ namespace
             return std::min(std::max(ini.Get(key, def), lo), hi);
         };
         using cbgh::ui::Kind;
-        AddSection(L"General", L"Language, button prompts and saves.");
-        {
-            static const int kLanguageIds[] = { 0, 1, 3, 6 };
-            int lang = ini.Get("language", 0), pick = 0;
-            for (int i = 0; i < 4; i++)
-                if (kLanguageIds[i] == lang)
-                    pick = i;
-            Combo(kLanguage, L"Language", { L"Automatic (Windows)", L"English", L"Deutsch", L"Italiano" }, pick,
-                  L"Text in the menus and subtitles.");
-        }
+        AddSection(L"General", L"Button prompts, saves and pop-ups.");
         Combo(kPrompts, L"Button prompts", { L"Automatic", L"A B X Y", L"PlayStation", L"Keyboard / mouse" }, clampIni("button_prompts", 0, 0, 3),
               L"The buttons shown in the game, its tutorials and the F1 menu. Automatic follows what you play with.");
         Check(kShowFps, L"FPS counter", ini.Get("show_fps", 0) != 0, L"Shows the frame rate while you play.");
@@ -1438,8 +1424,8 @@ namespace
         Check(kWideScenes, L"Wide story scenes", ini.Get("ultrawide_scenes", 1) != 0,
               L"Off: story scenes stay 16:9. The sets of a few end just outside the original picture.");
         // As options.h (kGameCameraFov, kMinCameraFov, kMaxCameraFov).
-        Slider(kFov, L"Field of view", 60, 110, clampIni("field_of_view", 70, 60, 110), L"\u00B0",
-               L"Horizontal, in degrees at 16:9. 70 is the game's own; cutscenes keep their framing.");
+        Slider(kFov, L"Field of view", 50, 110, clampIni("field_of_view", 62, 50, 110), L"\u00B0",
+               L"Horizontal, in degrees at 16:9. 62 is the game's own; scopes keep their zoom.");
         Slider(kAimView, L"View while aiming", 80, 200, clampIni("aim_view", 100, 80, 200), L"%",
                L"100% is the game's own zoom. Higher zooms in less while you hold aim.");
         Check(kVsync, L"V-Sync", ini.Get("vsync", 0) != 0, L"No tearing. Turn off for G-Sync / FreeSync.");
@@ -1456,13 +1442,10 @@ namespace
         Slider(kSaturation, L"Colour", 0, 200, clampIni("saturation", 100, 0, 200), L"%", L"100% is the game's own. 0% is black and white.");
         Check(kAniso, L"16x texture filtering", ini.Get("anisotropic_filtering", 1) != 0, L"Sharper floors and walls seen at an angle; costs very little.");
 
-        AddSection(L"Effects", L"The game's own blur, glow and shake, and looks laid over the picture.");
+        AddSection(L"Effects", L"The game's own blur and glow, and looks laid over the picture.");
         Slider(kBloom, L"Glow", 0, 100, clampIni("bloom", 100, 0, 100), L"%", L"The glow round bright things. 100% is the game's own.");
         Slider(kMotion, L"Motion blur", 0, 100, clampIni("motion_strength", 50, 0, 100), L"%", L"How much a moving camera blurs the picture. 100% is the game's own.");
         Slider(kDof, L"Distance blur", 0, 100, clampIni("dof_strength", 100, 0, 100), L"%", L"How blurred things far away are. 100% is the game's own.");
-        Slider(kColourFx, L"Colour effects", 0, 100, clampIni("colour_strength", 100, 0, 100), L"%",
-               L"The colour look of each level and story moment. 100% is the game's own.");
-        Slider(kShake, L"Camera shake", 0, 100, clampIni("shake_strength", 100, 0, 100), L"%", L"How much hits and explosions shake the camera. 100% is the game's own.");
         Combo(kScreenFilter, L"Screen filter", { L"Off", L"Film Grit (film grain)", L"Cold Front (drained, red kept)", L"Comic Ink", L"Arcade (CRT)",
                                                  L"Vivid (rich colour)" }, FilterIndex(clampIni("screen_filter", 0, 0, 9)),
               L"A look laid over the final picture.");
@@ -1504,12 +1487,15 @@ namespace
         Button(kPadTest, L"Controller test", L"Open", L"Shows what the game sees from your controllers.");
 
         // Cheats (cbgh_cheats.cpp, as the F1 menu's Cheats page).
-        AddSection(L"Cheats", L"All off unless you turn them on. They work at once, in the middle of a fight too.");
-        Check(kCheatGod, L"God mode", ini.Get("god_mode", 0) != 0, L"Hits take no health off you.");
-        Check(kCheatSquad, L"Squad god mode", ini.Get("squad_god", 0) != 0, L"Lugo and Adams can't be brought down either.");
-        Check(kCheatOneHit, L"One-hit kills", ini.Get("one_hit_kills", 0) != 0, L"Any hit of yours kills an enemy.");
-        Check(kCheatAmmo, L"Endless ammo", ini.Get("infinite_ammo", 0) != 0, L"Guns and grenades never run out or need reloading.");
-        Check(kCheatChapters, L"Unlock all chapters", ini.Get("unlock_chapters", 0) != 0, L"Every chapter in Select Chapter. This stays in your save.");
+        AddSection(L"Cheats", L"All off unless you turn them on. They work at once.");
+        Check(kCheatGod, L"God mode", ini.Get("god_mode", 0) != 0, L"You take no damage.");
+        Check(kCheatAmmo, L"Endless ammo", ini.Get("infinite_ammo", 0) != 0, L"Your guns never run out.");
+        Check(kCheatOneHit, L"One-shot kills", ini.Get("one_hit_kills", 0) != 0, L"Any hit of yours brings an animal down.");
+        Check(kCheatUnnoticed, L"Unnoticed", ini.Get("unnoticed", 0) != 0, L"Animals don't see, hear or smell you.");
+        Check(kCheatSense, L"Endless hunter sense", ini.Get("hunter_sense", 0) != 0, L"The hunter sense never runs out.");
+        Check(kCheatFreeze, L"Freeze animals", ini.Get("freeze_animals", 0) != 0, L"Animals stay where they are.");
+        Check(kCheatItems, L"Unlock all equipment", ini.Get("unlock_items", 0) != 0,
+              L"Every item in the shop. This stays in your save, also when you turn it off again.");
 
         AddSection(L"Help", L"Updates, bug reports and your achievements.");
         Button(kCheckUpdates, L"Updates", L"Check", L"Looks for a new release on GitHub.");
@@ -1517,11 +1503,11 @@ namespace
         Button(kAchievements, L"Achievements", L"Show", L"What you have unlocked so far.");
 
         cbgh::ui::Make(s_window, Kind::Help, kHelp, L"", cbgh::ui::kHelpX, cbgh::ui::kHelpY, cbgh::ui::kHelpW, cbgh::ui::kHelpH);
-        cbgh::ui::Make(s_window, Kind::Foot, kHandheld, L"Handheld preset", 1482, 998, 360, 48,
+        cbgh::ui::Make(s_window, Kind::Foot, kHandheld, L"Handheld preset", 1000, 942, 340, 52,
                       L"For handheld PCs (Ryzen Z1 Extreme and similar): 720p upscaled with AMD FSR, FXAA, 40 FPS, V-Sync on, shaders built before play.");
-        cbgh::ui::Make(s_window, Kind::Note, kUpdateText, L"", 420, 1030, 900, 30);
-        cbgh::ui::Make(s_window, Kind::Note, kStatus, L"", 420, 996, 900, 30);
-        cbgh::ui::Make(s_window, Kind::Play, kPlay, L"Play", 1392, 908, 450, 78, L"Saves your settings and starts Cabela's Big Game Hunter.");
+        cbgh::ui::Make(s_window, Kind::Note, kUpdateText, L"", 48, 966, 920, 30);
+        cbgh::ui::Make(s_window, Kind::Note, kStatus, L"", 48, 930, 920, 30);
+        cbgh::ui::Make(s_window, Kind::Play, kPlay, L"Play", 1392, 930, 450, 78, L"Saves your settings and starts Cabela's Big Game Hunter.");
         for (const Section& section : s_sections)
             Tighten(section.rows);
         for (int i = int(s_sections.size()); i-- > 0;)   // the sections come first for Tab and the arrow keys

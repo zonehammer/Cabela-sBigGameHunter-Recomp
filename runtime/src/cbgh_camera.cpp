@@ -95,8 +95,20 @@ PPC_FUNC(sub_82194290)
     if (from == kPlayCamera)
     {
         s_asked = ctx.f1.f64;
-        if (options::CameraFov() != options::kGameCameraFov && s_asked > 1 && s_asked < 170)
-            ctx.f1.f64 = float(std::min(2 / kDeg * std::atan(Half(s_asked) * Half(options::CameraFov()) / Half(options::kGameCameraFov)), 150.0));
+        if (s_asked > 1 && s_asked < 170)
+        {
+            // The field of view belongs to the play view, "view while aiming" to a zoomed one (a scope is
+            // at 17 or less); while it zooms, from one to the other.
+            const double open = std::clamp((s_asked - 17) / (kPlayAngle - 17), 0.0, 1.0);
+            const double fov = Half(options::CameraFov()) / Half(options::kGameCameraFov), aim = options::AimView() / 100.0;
+            const double scale = std::pow(fov, open) * std::pow(aim, 1 - open);
+            if (scale != 1)
+                ctx.f1.f64 = float(std::min(2 / kDeg * std::atan(Half(s_asked) * scale), 150.0));
+        }
+        // Ultrawide: the same height, more at the sides. The picture is shown stretched to the wider
+        // shape. (A width above 1 instead puts the eye inside the ground: only the height will do.)
+        renderer::NoteGameplayView();
+        ctx.f2.f64 = float(ctx.f2.f64 / (renderer::DisplayAspect() / (16.0 / 9.0)));
     }
     __imp__sub_82194290(ctx, base);
 }

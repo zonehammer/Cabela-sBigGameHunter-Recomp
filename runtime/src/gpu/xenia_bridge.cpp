@@ -154,6 +154,14 @@ namespace
         if (first < physStart || last > reqLast)
             cbgh::renderer_host::UnwatchPhysical(uint32_t(first), uint32_t(last - first + 1));
     }
+
+    // The graphics thread wrote changed corners of the HUD there (ultrawide).
+    void OnScratchWritten(uint32_t physStart, uint32_t length)
+    {
+        std::lock_guard lock(s_watchLock);
+        for (auto& w : s_watches)
+            w->callback(w->context, physStart, length, true);
+    }
 }
 
 #if GAME_DS
@@ -624,6 +632,9 @@ namespace
         xe::gpu::cbgh_force_aniso = cbgh::options::AnisotropicFiltering();
 #if CBGH_HAVE_D3D12
         xe::gpu::d3d12::cbgh_async_pipelines = cbgh::options::AsyncShaders();
+        xe::gpu::cbgh_scratch_written = OnScratchWritten;
+        if (!xe::gpu::cbgh_scratch)
+            xe::gpu::cbgh_scratch = cbgh::renderer_host::AllocateScratch(xe::gpu::kCbghScratchSize);
         xe::gpu::d3d12::cbgh_brightness = cbgh::options::Brightness();
         xe::gpu::d3d12::cbgh_contrast = cbgh::options::Contrast();
         xe::gpu::d3d12::cbgh_gamma = cbgh::options::Gamma();
@@ -799,12 +810,12 @@ namespace
                         if (down || goSide)
                             s_focusSection = 2;
                     }
-                    else if (goSide && s_tabCurrent + goSide >= 0 && s_tabCurrent + goSide < s_tabCount)
+                    else if (down && s_tabCurrent + down >= 0 && s_tabCurrent + down < s_tabCount)
                     {
-                        s_tabCurrent += goSide;
+                        s_tabCurrent += down;
                         s_focusSection = 2;
                     }
-                    else if (down > 0)
+                    else if (goSide > 0)
                         s_focusSection = 0, s_focusRow = 2;
                 }
                 else if (down)
@@ -1219,17 +1230,17 @@ namespace
             st.ItemInnerSpacing = ImVec2(6, 4);
             st.WindowTitleAlign = ImVec2(0.5f, 0.5f);
             ImVec4* c = st.Colors;
-            // Smoke, sand and rust red (as launcher/theme.h).
+            // Dark green, yellow and orange (as launcher/theme.h).
             auto rgb = [](int r, int g, int b, float a = 1.0f) { return ImVec4(r / 255.0f, g / 255.0f, b / 255.0f, a); };
-            const ImVec4 bg = rgb(20, 19, 19, 0.97f), panel = rgb(52, 47, 43), panelHi = rgb(150, 36, 12),
-                         accent = rgb(178, 42, 12), accentHi = rgb(224, 74, 32), text = rgb(222, 218, 206),
-                         dim = rgb(172, 165, 145), deep = rgb(120, 30, 10);
+            const ImVec4 bg = rgb(16, 22, 12, 0.97f), panel = rgb(50, 60, 34), panelHi = rgb(176, 72, 14),
+                         accent = rgb(224, 92, 16), accentHi = rgb(250, 156, 32), text = rgb(240, 238, 218),
+                         dim = rgb(196, 194, 156), deep = rgb(150, 60, 12);
             c[ImGuiCol_Text] = text;
             c[ImGuiCol_TextDisabled] = dim;
             c[ImGuiCol_WindowBg] = bg;
             c[ImGuiCol_ChildBg] = ImVec4(0, 0, 0, 0);
-            c[ImGuiCol_PopupBg] = rgb(20, 19, 19, 0.98f);
-            c[ImGuiCol_Border] = rgb(96, 92, 90, 0.6f);
+            c[ImGuiCol_PopupBg] = rgb(16, 22, 12, 0.98f);
+            c[ImGuiCol_Border] = rgb(198, 150, 28, 0.7f);
             c[ImGuiCol_FrameBg] = panel;
             c[ImGuiCol_FrameBgHovered] = panelHi;
             c[ImGuiCol_FrameBgActive] = panelHi;
@@ -1245,7 +1256,7 @@ namespace
             c[ImGuiCol_Header] = deep;
             c[ImGuiCol_HeaderHovered] = panelHi;
             c[ImGuiCol_HeaderActive] = deep;
-            c[ImGuiCol_Separator] = rgb(96, 92, 90);
+            c[ImGuiCol_Separator] = rgb(98, 102, 64);
             c[ImGuiCol_Tab] = ImVec4(0, 0, 0, 0);
             c[ImGuiCol_TabHovered] = panelHi;
             c[ImGuiCol_TabActive] = deep;
@@ -1262,14 +1273,13 @@ namespace
         }
 
         // ---- Drawing in the style of the game's own menus ----
-        // Dark smoke the game shows through, narrow capitals in sand (gameart.h) set to the right, the
-        // chosen line on a rust red bar with a white mark at its end. The same as the launcher's
-        // (menu_ui.h). The pictures: tools/make_menu_art.py.
-        static constexpr ImU32 kBlack = IM_COL32(0, 0, 0, 255), kSilver = IM_COL32(158, 152, 132, 255), kBone = IM_COL32(208, 201, 175, 255),
-                               kWhite = IM_COL32(255, 255, 255, 255), kIce = IM_COL32(214, 62, 24, 255), kOff = IM_COL32(112, 108, 98, 255),
-                               kRed = IM_COL32(178, 42, 12, 255), kTrack = IM_COL32(74, 70, 66, 255), kHeading = IM_COL32(176, 169, 145, 255),
-                               kHelpInk = IM_COL32(214, 212, 204, 255), kInk = IM_COL32(44, 40, 37, 235), kMark = IM_COL32(40, 33, 31, 255),
-                               kValue = IM_COL32(208, 206, 200, 255);
+        // A dark panel with a glowing gold rim, round at the left, that the game shows through; wide
+        // slanted letters (gameart.h) in yellow, the chosen line white on an orange bar that fades out,
+        // two thin lines at the foot. The same as the launcher's (menu_ui.h). The pictures:
+        // tools/make_menu_art.py.
+        static constexpr ImU32 kSilver = IM_COL32(190, 188, 150, 255), kBone = IM_COL32(240, 212, 44, 255), kWhite = IM_COL32(255, 255, 255, 255),
+                               kIce = IM_COL32(250, 156, 32, 255), kOff = IM_COL32(118, 118, 92, 255), kRed = IM_COL32(224, 92, 16, 255),
+                               kTrack = IM_COL32(66, 74, 46, 255), kHelpInk = IM_COL32(226, 226, 208, 255), kInk = IM_COL32(50, 60, 34, 240);
         static ImU32 Fade(ImU32 c, float a)
         {
             return (c & ~IM_COL32_A_MASK) | (ImU32(((c >> IM_COL32_A_SHIFT) & 0xFF) * std::clamp(a, 0.0f, 1.0f)) << IM_COL32_A_SHIFT);
@@ -1288,17 +1298,15 @@ namespace
         }
         // Behind a pop-up's name.
         static void Lit(ImDrawList* dl, ImVec2 lo, ImVec2 hi, float a = 1.0f) { Art(dl, "bar", lo, hi, Fade(kRed, a)); }
-        // The mark at a line's end, x: its right side.
-        static void Mark(ImDrawList* dl, float x, float mid, float high, ImU32 col) { dl->AddRectFilled(ImVec2(x - high * 0.33f, mid - high * 0.5f), ImVec2(x, mid + high * 0.5f), col); }
         // A pop-up's dark box, a little larger than its inside.
         static void Panel(ImDrawList* dl, ImVec2 lo, ImVec2 hi, float em, int alpha = 255)
         {
             Art(dl, "box", ImVec2(lo.x - em * 0.7f, lo.y - em * 0.7f), ImVec2(hi.x + em * 0.7f, hi.y + em * 0.7f), IM_COL32(255, 255, 255, alpha));
         }
-        // A button: dark, red when chosen.
+        // A button: dark, orange when chosen.
         static void Key(ImDrawList* dl, ImVec2 lo, ImVec2 hi, bool hot, bool onRow = false)
         {
-            Art(dl, "bar", lo, hi, hot ? kRed : onRow ? IM_COL32(58, 53, 49, 255) : kInk);
+            Art(dl, "bar", lo, hi, hot ? kRed : onRow ? IM_COL32(62, 72, 40, 255) : kInk);
         }
         static ImFont* TitleFont(float size)
         {
@@ -1372,9 +1380,9 @@ namespace
             };
             if (!dl)
                 return draw(at.x, at.y, col);
-            const float drop = std::max(1.0f, size * 0.05f);
+            const float drop = std::max(1.0f, size * 0.06f);   // a dark edge all round
             for (int i = 0; i < 4; i++)
-                    draw(at.x + (i & 1 ? drop : -drop * 0.5f), at.y + (i & 2 ? drop : -drop * 0.5f), Fade(IM_COL32(0, 0, 0, 130), ((col >> IM_COL32_A_SHIFT) & 0xFF) / 255.0f));
+                    draw(at.x + (i & 1 ? drop : -drop), at.y + (i & 2 ? drop : -drop), Fade(IM_COL32(8, 14, 6, 140), ((col >> IM_COL32_A_SHIFT) & 0xFF) / 255.0f));
             return draw(at.x, at.y, col);
         }
         // The arrow at either side of the lit row's value.
@@ -1385,8 +1393,8 @@ namespace
                                       ImVec2(c.x - dir * s * 0.55f + o, c.y + s * 0.85f + o), o > 0 ? IM_COL32(0, 0, 0, 160) : col);
         }
 
-        // ---- Option rows: the value, and the name at the right; the chosen row is lit ----
-        static float RowHigh(float em) { return em * 2.1f; }
+        // ---- Option rows: the name, and its value at the right; the chosen row is lit ----
+        static float RowHigh(float em) { return em * 1.86f; }
         static inline ImVec2 s_rowAt;            // the next row's top left
         static inline float s_rowWidth = 0, s_valueX = 0, s_valueW = 0;
         static inline bool s_rowLit = false;
@@ -1424,13 +1432,12 @@ namespace
             if (s_rowLit && help)
                 s_hint = help;
             ImDrawList* dl = ImGui::GetWindowDrawList();
-            const float split = lo.x + s_rowWidth * 0.46f, mid = (lo.y + hi.y) * 0.5f, high = em * 1.72f;
+            const float split = lo.x + s_rowWidth * 0.56f, mid = (lo.y + hi.y) * 0.5f, high = em * 1.55f;
             if (s_rowLit)
-                Art(dl, "stroke", ImVec2(split + em * 0.4f, mid - high * 0.5f), ImVec2(hi.x, mid + high * 0.5f), kRed);
-            Mark(dl, hi.x - em * 0.2f, mid, high * 0.78f, s_rowLit ? kWhite : kMark);
-            Capitals(dl, em * 1.32f, ImVec2(hi.x - em * 1.35f, mid), s_rowLit ? kWhite : kBone, label, hi.x - split - em * 2.0f);
-            s_valueX = lo.x + em * 0.35f;
-            s_valueW = split - s_valueX;
+                Art(dl, "stroke", ImVec2(lo.x, mid - high * 0.5f), ImVec2(split - em * 0.4f, mid + high * 0.5f));
+            Lettered(dl, em * 1.0f, ImVec2(lo.x + em * 0.85f, mid - u), s_rowLit ? kWhite : kBone, label, split - lo.x - em * 1.5f);
+            s_valueX = split;
+            s_valueW = hi.x - split - em * 0.2f;
             ImGui::SetCursorScreenPos(ImVec2(s_valueX, lo.y + (h - ImGui::GetFrameHeight()) * 0.5f));
             s_rowAt.y = hi.y + u;
         }
@@ -1478,11 +1485,11 @@ namespace
         static void RowValue(const char* text, bool dimmed = false)
         {
             float em = ImGui::GetFontSize();
-            const float y = s_rowAt.y - std::max(1.0f, em / 16.0f) - RowHigh(em) * 0.5f, arrow = em * 1.4f, size = em * 1.18f;
+            const float y = s_rowAt.y - std::max(1.0f, em / 16.0f) - RowHigh(em) * 0.5f, arrow = em * 1.4f, size = em * 0.92f;
             const float room = s_valueW - arrow * 2;
             ImDrawList* dl = ImGui::GetWindowDrawList();
             const float w = std::min(Lettered(nullptr, size, ImVec2(0, 0), 0, text), room);
-            Lettered(dl, size, ImVec2(s_valueX + (s_valueW - w) * 0.5f, y), s_rowLit ? kWhite : dimmed ? kSilver : kValue, text, room);
+            Lettered(dl, size, ImVec2(s_valueX + (s_valueW - w) * 0.5f, y), s_rowLit || !dimmed ? kWhite : kSilver, text, room);
             if (s_rowLit)
             {
                 Chevron(dl, ImVec2(s_valueX + arrow * 0.5f, y), em * 0.42f, -1, kWhite);
@@ -1556,7 +1563,7 @@ namespace
             return changed;
         }
 
-        // A bar, red as far as the value, and the number at its right.
+        // A bar, orange as far as the value, and the number at its right.
         static bool Slider(const char* id, int* v, int lo, int hi, const char* format = "%d")
         {
             float em = ImGui::GetFontSize(), side = em * 0.75f, w = s_valueW - em * 4.6f - side * 2;
@@ -1586,14 +1593,14 @@ namespace
             dl->AddRectFilled(ImVec2(x - em * 0.2f, y - half), ImVec2(x + em * 0.2f, y + half), kWhite);
             char text[32];
             std::snprintf(text, sizeof(text), format, *v);
-            Lettered(dl, em * 1.18f, ImVec2(b.x + em * 0.9f, y), s_rowLit ? kWhite : kValue, text);
+            Lettered(dl, em * 0.92f, ImVec2(b.x + em * 0.9f, y), kWhite, text);
             return changed;
         }
 
         // onRow: beside an option.
         static bool CutButton(const char* label, bool onRow = false)
         {
-            const float em = ImGui::GetFontSize(), size = em * 1.04f, h = em * 1.75f, tw = Lettered(nullptr, size, ImVec2(0, 0), 0, label);
+            const float em = ImGui::GetFontSize(), size = em * 0.90f, h = em * 1.6f, tw = Lettered(nullptr, size, ImVec2(0, 0), 0, label);
             const ImVec2 lo = ImGui::GetCursorScreenPos(), sz(tw + em * 2.4f, h), hi(lo.x + sz.x, lo.y + h);
             const bool pressed = ImGui::InvisibleButton(label, sz);
             const bool hot = ImGui::IsItemHovered() || (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible);
@@ -1606,8 +1613,8 @@ namespace
         {
             Row(label, help);
             ImGui::PushID(label);
-            const float wide = Lettered(nullptr, ImGui::GetFontSize() * 1.04f, ImVec2(0, 0), 0, button) + ImGui::GetFontSize() * 2.4f;
-            ImGui::SetCursorScreenPos(ImVec2(s_valueX + (s_valueW - wide) * 0.5f, ImGui::GetCursorScreenPos().y - ImGui::GetFontSize() * 0.12f));
+            const float wide = Lettered(nullptr, ImGui::GetFontSize() * 0.90f, ImVec2(0, 0), 0, button) + ImGui::GetFontSize() * 2.4f;
+            ImGui::SetCursorScreenPos(ImVec2(s_valueX + (s_valueW - wide) * 0.5f, ImGui::GetCursorScreenPos().y - ImGui::GetFontSize() * 0.06f));
             bool pressed = CutButton(button, true);
             RowItem();
             ImGui::PopID();
@@ -1619,7 +1626,7 @@ namespace
             float em = ImGui::GetFontSize();
             ImGui::SetCursorScreenPos(ImVec2(s_rowAt.x + em * 0.4f, s_rowAt.y + em * 0.25f));
             ImGui::PushTextWrapPos(0);
-            ImGui::TextColored(ImVec4(0.94f, 0.30f, 0.32f, 1.0f), "%s", text);   // red: needs attention
+            ImGui::TextColored(ImVec4(0.98f, 0.61f, 0.13f, 1.0f), "%s", text);   // orange: needs attention
             ImGui::PopTextWrapPos();
             s_rowAt.y = ImGui::GetItemRectMax().y + em * 0.35f;
         }
@@ -1638,7 +1645,7 @@ namespace
         // Its name, on a bar.
         static void Title(ImDrawList* dl, ImVec2 lo, ImVec2 hi, float em, const char* text)
         {
-            const float size = em * 1.5f, room = hi.x - lo.x - em * 5.0f, w = std::min(Lettered(nullptr, size, lo, 0, text), room), y = lo.y + em * 1.7f;
+            const float size = em * 1.25f, room = hi.x - lo.x - em * 5.0f, w = std::min(Lettered(nullptr, size, lo, 0, text), room), y = lo.y + em * 1.7f;
             Lit(dl, ImVec2(lo.x + em * 0.4f, y - em * 1.2f), ImVec2(lo.x + w + em * 4.6f, y + em * 1.2f));
             Lettered(dl, size, ImVec2(lo.x + em * 1.7f, y), kWhite, text, room);
         }
@@ -1896,16 +1903,6 @@ namespace
         {
             if (!BeginRows("general"))
                 return;
-            {
-                static const int kIds[] = { 0, 1, 3, 6 };
-                static const char* kNames[] = { "Automatic (Windows)", "English", "Deutsch", "Italiano" };
-                int setting = cbgh::options::LanguageSetting(), pick = 0;
-                for (int i = 0; i < 4; i++)
-                    if (kIds[i] == setting)
-                        pick = i;
-                if (RowCombo("Language", &pick, kNames, 4, "Text in the menus and subtitles. Takes effect at the next start."))
-                    cbgh::options::SetLanguage(kIds[pick]);
-            }
 #if GAME_DWG3
             {
                 static const char* kNames[] = { "As set in the game", "English", "Japanese" };   // as the launcher
@@ -2095,7 +2092,7 @@ namespace
 #elif GAME_FR
                 Row("Field of view", "Horizontal, in degrees at 16:9 (wider screens see more at the sides). 52 is the game's own.");
 #else
-                Row("Field of view", GAME_CBGH ? "Horizontal, in degrees at 16:9. 70 is the game's own; story scenes keep their framing." : "Horizontal, in degrees at 16:9. 83 is the game's own; cutscenes keep their framing.");
+                Row("Field of view", GAME_CBGH ? "Horizontal, in degrees at 16:9. 62 is the game's own; scopes keep their zoom." : "Horizontal, in degrees at 16:9. 83 is the game's own; cutscenes keep their framing.");
 #endif
                 Slider("##camfov", &pick, cbgh::options::kMinCameraFov, cbgh::options::kMaxCameraFov, "%d\xC2\xB0");
                 if (pick != fov)
@@ -2173,10 +2170,6 @@ namespace
                 Slider("##motion", &e.motion, 0, 100, "%d%%");
                 Row("Distance blur", "How blurred things far away are. 100% is the game's own.");
                 Slider("##distance", &e.distance, 0, 100, "%d%%");
-                Row("Colour effects", "The colour look of each level and story moment. 100% is the game's own.");
-                Slider("##coloureffects", &e.colour, 0, 100, "%d%%");
-                Row("Camera shake", "How much hits and explosions shake the camera. 100% is the game's own.");
-                Slider("##shake", &e.shake, 0, 100, "%d%%");
                 if (std::memcmp(&was, &e, sizeof(e)))
                     SetEffects(e);
             }
@@ -2651,8 +2644,8 @@ namespace
 
         void DrawSettings(ImGuiIO& io, float scale)
         {
-            // In the look of the game's own menus (Drawing, above): the sections along the top (the
-            // controller's "ring" in the code below), the options at the right under the open one's
+            // In the look of the game's own menus (Drawing, above): the sections at the left (the
+            // controller's "ring" in the code below), the options in the panel under the open one's
             // name, a line of help and the buttons at the foot. It has the middle 16:9 of the screen.
             ApplyStyle(scale);
             const float em = ImGui::GetFontSize(), u = std::max(1.0f, em / 16.0f);
@@ -2689,10 +2682,10 @@ namespace
 
             struct Section { const char* name; const char* hint; std::function<void()> draw; };
             const Section sections[] = {
-                { "General", "Language, button prompts and saves.", [&] { TabGeneral(); } },
+                { "General", "Button prompts, saves and pop-ups.", [&] { TabGeneral(); } },
                 { "Display", "Window, resolution, field of view and V-Sync.", [&] { TabDisplay(); } },
                 { "Graphics", "Anti-aliasing, scaling and the look of the picture.", [&] { TabGraphics(); } },
-                { "Effects", "The game's own blur, glow and shake, and looks laid over the picture.", [&] { TabEffects(); } },
+                { "Effects", "The game's own blur and glow, and looks laid over the picture.", [&] { TabEffects(); } },
                 { "Performance", "Frame rate and shader loading.", [&] { TabPerformance(); } },
                 { "Controls", "Controller, mouse and keyboard.", [&] { TabControls(); } },
 #if GAME_LP2
@@ -2733,17 +2726,30 @@ namespace
             // On a screen too small for it the page is squeezed; everything keeps its place on it.
             const float ex = size.x / 56, ey = size.y / 33;
             auto at = [&](float x, float y) { return ImVec2(wp.x + x * ex, wp.y + y * ey); };
-            const ImVec2 bodyLo = at(28.6f, 7.0f), bodyHi = at(53.8f, 27.4f);
+            const ImVec2 bodyLo = at(23.7f, 5.5f), bodyHi = at(54.0f, 23.0f);
 
             // ---- The page and its heading ----
             dl->PushClipRectFullScreen();
-            Art(dl, "menu", ImVec2(0, 0), io.DisplaySize);
+            if (ImTextureID picture = ArtPicture("menu"))
+            {
+                dl->AddImage(picture, wp, we);
+                // On a wider screen the panel goes on to the edge.
+                if (wp.x > 0.5f)
+                {
+                    dl->AddImage(picture, ImVec2(0, wp.y), ImVec2(wp.x, we.y), ImVec2(0.0005f, 0), ImVec2(0.0005f, 1));
+                    dl->AddImage(picture, ImVec2(we.x, wp.y), ImVec2(io.DisplaySize.x, we.y), ImVec2(0.9995f, 0), ImVec2(0.9995f, 1));
+                }
+            }
+            else
+                dl->AddRectFilled(ImVec2(0, 0), io.DisplaySize, IM_COL32(13, 19, 9, 200));
             dl->PopClipRect();
             {
-                Capitals(dl, em * 2.2f, at(53.5f, 5.4f), kHeading, sections[s_tabCurrent].name, 0, s_wornFont);
-                Lettered(dl, em * 1.1f, at(2.1f, 29.2f), kWhite, "Cabela's Big Game Hunter Recompiled  " CBGH_VERSION_SHOWN);
+                const float wide = Letters(dl, em * 1.6f, at(24.7f, 3.45f), kWhite, sections[s_tabCurrent].name, 0, true, s_wornFont);
+                const ImVec2 under = at(24.6f, 4.5f);
+                Across(dl, under, ImVec2(under.x + wide + em * 0.2f, under.y + std::max(1.0f, em * 0.12f)), IM_COL32(246, 206, 40, 255), IM_COL32(232, 88, 14, 255));
+                Lettered(dl, em * 0.80f, at(1.4f, 28.6f), kWhite, "Cabela's Big Game Hunter Recompiled  " CBGH_VERSION_SHOWN);
                 const float close = em * 1.6f;
-                const ImVec2 x = at(53.6f, 1.6f);
+                const ImVec2 x = at(53.4f, 3.0f);
                 ImGui::SetCursorScreenPos(ImVec2(x.x - close * 0.5f, x.y - close * 0.5f));
                 ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
                 if (ImGui::InvisibleButton("##close", ImVec2(close, close)))
@@ -2755,16 +2761,15 @@ namespace
                 dl->AddLine(ImVec2(x.x + d, x.y - d), ImVec2(x.x - d, x.y + d), col, 2 * u);
             }
 
-            // ---- The sections, along the top; the open one on red ----
-            float tab = at(2.1f, 0).x;
-            const float tabY = at(0, 1.6f).y, tabHigh = em * 1.85f;
+            // ---- The sections, beside the panel; the open one on the bar ----
+            const float listRight = at(17.0f, 0).x, listTop = at(0, 8.4f).y, pitch = em * 1.72f, tabHigh = em * 1.45f;
             const int litBefore = s_sectionLit;
             s_sectionLit = -1;
             for (int i = 0; i < count; i++)
             {
-                const float nameW = Letters(nullptr, em * 1.36f, ImVec2(0, 0), 0, sections[i].name, 0, true);
-                const ImVec2 lo(tab - em * 0.55f, tabY - tabHigh * 0.5f), hi(tab + nameW + em * 0.55f, tabY + tabHigh * 0.5f);
-                tab += nameW + em * 1.65f;
+                const float nameSize = em * (i == s_tabCurrent ? 1.10f : 1.0f), nameW = Lettered(nullptr, nameSize, ImVec2(0, 0), 0, sections[i].name);
+                const float tabY = listTop + pitch * (float(i) + 0.5f);
+                const ImVec2 lo(listRight - nameW - em * 1.1f, tabY - tabHigh * 0.5f), hi(listRight, tabY + tabHigh * 0.5f);
                 ImGui::SetCursorScreenPos(lo);
                 ImGui::PushID(i);
                 if (ImGui::InvisibleButton("section", ImVec2(hi.x - lo.x, hi.y - lo.y)))
@@ -2796,8 +2801,8 @@ namespace
                 if (hot)
                     s_hint = sections[i].hint;
                 if (on)
-                    Art(dl, "bar", lo, hi, focus ? kIce : kRed);
-                Letters(dl, em * 1.36f, ImVec2(lo.x + em * 0.55f, tabY), on || hot ? kWhite : kSilver, sections[i].name, 0, true);
+                    Art(dl, "stroke", lo, hi, focus || !io.NavVisible ? kWhite : IM_COL32(255, 255, 255, 185));
+                Lettered(dl, nameSize, ImVec2(lo.x + em * 0.7f, tabY - u), on || hot ? kWhite : kBone, sections[i].name);
             }
 
             // ---- The options ----
@@ -2817,16 +2822,16 @@ namespace
             // ---- The help line, under the panel ----
             {
                 const char* hint = s_hint ? s_hint : sections[s_tabCurrent].hint;
-                float ts = em * 1.12f;
-                const float w = Lettered(nullptr, ts, wp, 0, hint), room = 48 * ex;
+                float ts = em * 0.84f;
+                const float w = Lettered(nullptr, ts, wp, 0, hint), room = 28.4f * ex;
                 if (w > room)
                     ts *= room / w;
-                Lettered(dl, ts, ImVec2(at(52.4f, 0).x - std::min(w, room), at(0, 28.6f).y), kHelpInk, hint);
+                Lettered(dl, ts, at(25.2f, 24.2f), kHelpInk, hint);
             }
 
             // ---- The foot: what it can do, and the buttons ----
-            const float footY = at(0, 31.2f).y;   // its middle
-            ImGui::SetCursorScreenPos(ImVec2(at(2.1f, 0).x, footY - em * 0.87f));
+            const float footY = at(0, 30.9f).y;   // its middle
+            ImGui::SetCursorScreenPos(ImVec2(at(1.4f, 0).x, footY - em * 0.80f));
             if (CutButton("Reset to defaults"))
                 ImGui::OpenPopup("Reset all options?");
             Stop(0);
@@ -2852,7 +2857,7 @@ namespace
                     }
                 if (prompts == 3 || (prompts == 0 && cbgh::KeyboardInUse()))
                     pad = false;
-                float y = footY, x = at(52.4f, 0).x, ts = em * 1.18f;
+                float y = footY, x = at(54.0f, 0).x, ts = em * 0.96f;
                 auto words = [&](const char* text) {   // right to left
                     x -= Lettered(nullptr, ts, wp, 0, text);
                     Lettered(dl, ts, ImVec2(x, y), kWhite, text);

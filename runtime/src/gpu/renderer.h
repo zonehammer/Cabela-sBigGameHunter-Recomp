@@ -121,6 +121,7 @@ namespace cbgh::renderer_host
     // Routes write-watch hits to `callback` (the renderer's invalidation).
     void SetPhysicalWriteCallback(void (*callback)(uint32_t physStart, uint32_t length));
     void UnwatchPhysical(uint32_t physStart, uint32_t length);
+    uint32_t AllocateScratch(uint32_t size);   // guest physical memory of our own (0: none left)
     // Asks the GPU thread to mirror the title's register writes into the renderer now.
     void RequestRegisterSync();
     // A small texture a draw is about to read (prompts.cpp may redraw an in-world button).

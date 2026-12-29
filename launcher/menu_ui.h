@@ -1,7 +1,8 @@
 // The launcher's window, in the same style as the F1 menu in the game (xenia_bridge.cpp,
-// DrawSettings), after Cabela's Big Game Hunter's own menus: dark smoke over the picture, narrow capitals
-// in sand (gameart.h) set to the right, the chosen line on a rust red bar with a white mark at its
-// end. The pictures are made by tools/make_menu_art.py (launcher/art) and are inside the exe.
+// DrawSettings), after Cabela's Big Game Hunter's own menus: a dark panel with a glowing gold rim that is
+// round at the left, wide slanted letters (gameart.h) in yellow with a dark edge, the chosen line white
+// on an orange bar that fades out, two thin lines at the foot. The pictures are made by
+// tools/make_menu_art.py (launcher/art) and are inside the exe.
 // Positions are in units of a 1920 x 1080 page; K() scales them to the window.
 //
 // Every option is one child control of the class below, so Tab, the arrow keys and
@@ -34,11 +35,11 @@ namespace cbgh::ui
     enum class Kind { Tab, List, Check, Slider, Button, Foot, Play, Help, Note };
 
     constexpr wchar_t kClass[] = L"CBGHRow";
-    // The colours of the game's menus, as the F1 menu's: sand on smoke, and rust red.
-    constexpr COLORREF kBlack = RGB(0, 0, 0), kCoal = RGB(20, 19, 19), kSilver = RGB(176, 170, 150), kSilverDim = RGB(128, 123, 108),
-                       kBone = RGB(208, 201, 175), kHeading = RGB(186, 179, 154), kOff = RGB(104, 100, 90), kWhite = RGB(255, 255, 255),
-                       kIce = RGB(214, 62, 24), kRed = RGB(178, 42, 12), kTrack = RGB(74, 70, 66), kMark = RGB(40, 33, 31),
-                       kHelpInk = RGB(214, 212, 204);   // the help line
+    // The colours of the game's menus, as the F1 menu's: yellow and white on dark green, and orange.
+    constexpr COLORREF kBlack = RGB(8, 14, 6), kCoal = RGB(16, 22, 12), kSilver = RGB(214, 212, 186), kSilverDim = RGB(140, 140, 104),
+                       kBone = RGB(240, 212, 44), kHeading = RGB(255, 255, 255), kOff = RGB(118, 118, 92), kWhite = RGB(255, 255, 255),
+                       kIce = RGB(250, 156, 32), kRed = RGB(224, 92, 16), kTrack = RGB(66, 74, 46),
+                       kHelpInk = RGB(226, 226, 208);   // the help line
 
     inline float s_k = 0.5625f;   // pixels per unit of the 1920 x 1080 layout
     inline int K(float v) { return int(std::lround(v * s_k)); }
@@ -160,11 +161,9 @@ namespace cbgh::ui
             g->SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
             g->DrawImage(bitmap, Gdiplus::RectF(x, y, w_, h_), 0, 0, float(bitmap->GetWidth()), float(bitmap->GetHeight()), Gdiplus::UnitPixel, &how);
         }
-        // The chosen line's bar, solid at its right end.
-        void Lit(float x, float y, float w_, float h_, COLORREF c = kRed) { Art(L"ART_STROKE", x, y, w_, h_, c); }
-        // The mark at a line's end, x: its right side.
-        void Mark(float x, float mid, float high, COLORREF c) { Rect(x - high * 0.33f, mid - high / 2, high * 0.33f, high, c); }
-        // A slider: a bar, red as far as its value, and its handle.
+        // The chosen line's bar, solid at its left end, a line under it.
+        void Lit(float x, float y, float w_, float h_, float a = 1) { Art(L"ART_STROKE", x, y, w_, h_, RGB(255, 255, 255), a); }
+        // A slider: a bar, orange as far as its value, and its handle.
         void Bar(float x, float y, float w_, float t, float k, bool enabled)
         {
             Rect(x + k, y - 4 * k + k, w_, 8 * k, kBlack, 0.5f);
@@ -175,7 +174,7 @@ namespace cbgh::ui
         // A button beside an option.
         void Plate(float x, float y, float w_, float h_, bool hot, bool enabled = true)
         {
-            Art(L"ART_BAR", x, y, w_, h_, !enabled ? kTrack : hot ? kRed : RGB(58, 53, 49), enabled ? 1.0f : 0.5f);
+            Art(L"ART_BAR", x, y, w_, h_, !enabled ? kTrack : hot ? kRed : RGB(62, 72, 40), enabled ? 1.0f : 0.5f);
         }
         // One letter, x, y: the pen on the line; z: its size to the one it was drawn at.
         void Letter(const gameart::Glyph& f, float x, float y, float z, COLORREF c, float a)
@@ -250,14 +249,16 @@ namespace cbgh::ui
         {
             const float z = s.size * s_k * 1.06f / face->em, foot = std::round(y + s.size * s_k * 0.38f);
             const float drop = std::max(1.0f, s.size * s_k * 0.05f), start = x;
-            for (const bool shade : { true, false })
+            // A dark edge all round, as the game's letters have.
+            for (const auto& [ox, oy] : { std::pair{ -drop, -drop }, { drop, -drop }, { -drop, drop }, { drop, drop }, { 0.0f, 0.0f } })
             {
+                const bool shade = ox != 0;
                 x = start;
                 for (wchar_t ch : text)
                 {
                     const gameart::Glyph& g = face->glyph[size_t(ch)];
                     if (ch != L' ')
-                        shade ? c.Letter(g, x + drop, foot + drop, z, kBlack, a * 0.7f) : c.Letter(g, x, foot, z, col, a);
+                        shade ? c.Letter(g, x + ox, foot + oy, z, kBlack, a * 0.55f) : c.Letter(g, x, foot, z, col, a);
                     x += g.step * z;
                 }
             }
@@ -277,7 +278,7 @@ namespace cbgh::ui
         return w;
     }
 
-    inline std::wstring Upper(std::wstring text)
+    inline std::wstring Upper(std::wstring text)   // for headings
     {
         for (wchar_t& c : text)
             c = c < 128 ? wchar_t(towupper(c)) : c;
@@ -285,15 +286,15 @@ namespace cbgh::ui
     }
 
     // ---- The page behind it all ----
-    constexpr float kPanelX = 960, kPanelY = 410, kPanelH = 440, kRowW = 882, kRowH = 62;
-    // Where a row's value starts and how wide it is; how long a slider is. The name is at the right.
-    constexpr float kValueX = 0, kValueW = 440, kSliderX = kValueX + 60, kSliderW = 250, kNameRight = 38;
+    constexpr float kPanelX = 812, kPanelY = 186, kPanelH = 568, kRowW = 1040, kRowH = 58;
+    // Where a row's value starts and how wide it is; how long a slider is. The name is at the left.
+    constexpr float kNameX = 26, kValueX = 600, kValueW = 440, kSliderX = kValueX + 60, kSliderW = 250;
 
     inline std::unique_ptr<Canvas> s_page, s_wall;   // without / with the open section's name
-    // The sections: a list at the lower left.
-    constexpr float kListX = 36, kListW = 360, kListY = 536, kListPitch = 53;
+    // The sections: a list beside the panel, set to the right.
+    constexpr float kListX = 210, kListW = 372, kListY = 300, kListPitch = 54, kNameRight = 14;
     // The help line: under the options.
-    constexpr float kHelpX = 880, kHelpY = 852, kHelpW = 962, kHelpH = 44;
+    constexpr float kHelpX = 860, kHelpY = 772, kHelpW = 980, kHelpH = 64;
 
     inline float ItemY(int i) { return kListY + (float(i) + 0.5f) * kListPitch; }
     inline float ItemX(int) { return kListX; }
@@ -305,7 +306,7 @@ namespace cbgh::ui
         Canvas& c = *s_page;
         c.Rect(0, 0, float(c.w), float(c.h), kCoal);
         c.Art(L"ART_PAGE", 0, 0, float(c.w), float(c.h));
-        Text(c, { 24 }, 48 * s_k, 1044 * s_k, 0, kSilver, version);
+        Text(c, { 21 }, 48 * s_k, 1044 * s_k, 0, kSilver, version);
         c.Finish();
         s_wall->Copy(c, 0, 0);
     }
@@ -315,7 +316,9 @@ namespace cbgh::ui
         if (!s_page)
             return;
         s_wall->Copy(*s_page, 0, 0);
-        Text(*s_wall, { 50, true }, 1836 * s_k, 370 * s_k, 0, kHeading, Upper(name), TA_RIGHT);
+        const float w = Text(*s_wall, { 46, true }, 846 * s_k, 118 * s_k, 0, kHeading, Upper(name));
+        Gdiplus::LinearGradientBrush line(Gdiplus::PointF(840 * s_k, 0), Gdiplus::PointF(852 * s_k + w, 0), C(RGB(246, 206, 40)), C(RGB(232, 88, 14)));
+        s_wall->g->FillRectangle(&line, 842 * s_k, 152 * s_k, w + 8 * s_k, std::max(1.0f, 4 * s_k));
         s_wall->Finish();
     }
 
@@ -372,46 +375,53 @@ namespace cbgh::ui
         if (d.kind == Kind::Help)
         {
             // One line, or two smaller ones.
-            const float room = w - 48 * k, right = w - kNameRight * k;
-            if (Style s{ 27 }; Width(text, s) <= room)
-                Text(c, s, right, mid, 0, kHelpInk, text, TA_RIGHT);
+            const float room = w;
+            if (Style s{ 24 }; Width(text, s) <= room)
+                Text(c, s, 0, mid, 0, kHelpInk, text);
             else
             {
                 s.size = 23;
                 size_t cut = text.rfind(L' ', text.size() / 2 + 8);
                 cut = cut == std::wstring::npos ? text.size() : cut;
-                Text(c, s, right, mid - 11 * k, room, kHelpInk, text.substr(0, cut), TA_RIGHT);
-                Text(c, s, right, mid + 12 * k, room, kHelpInk, text.substr(std::min(cut + 1, text.size())), TA_RIGHT);
+                Text(c, s, 0, mid - 15 * k, room, kHelpInk, text.substr(0, cut));
+                Text(c, s, 0, mid + 15 * k, room, kHelpInk, text.substr(std::min(cut + 1, text.size())));
             }
             return;
         }
         if (d.kind == Kind::Note)
         {
-            Text(c, { 24 }, 0, mid, w, kSilver, text);
+            Text(c, { 21 }, 0, mid, w, kSilver, text);
             return;
         }
-        // The lines of a list: the name at the right, the chosen one on the bar.
-        const float right = w - kNameRight * k, high = std::min(44 * k, h * 0.92f);
-        if (d.kind == Kind::Tab || d.kind == Kind::Foot || d.kind == Kind::Play)
+        // The sections, set to the right; the open one on the bar. The buttons at the foot.
+        const float high = std::min(44 * k, h * 0.92f);
+        if (d.kind == Kind::Tab)
         {
-            const bool play = d.kind == Kind::Play, on = d.on || play || lit;
-            const float tall = play ? h : high;
-            if (on)
-                c.Lit(0, mid - tall / 2, w, tall, lit && (play || d.on) ? kIce : kRed);
-            if (on || d.kind == Kind::Tab)
-                c.Mark(w - 5 * k, mid, tall * 0.80f, on ? kWhite : kMark);
-            Text(c, { play ? 58.0f : d.kind == Kind::Foot ? 30.0f : 33.0f }, right, mid, w - 60 * k, !enabled ? kOff : on ? kWhite : kBone, Upper(text), TA_RIGHT);
+            const Style s{ d.on ? 33.0f : 30.0f };
+            const float right = w - kNameRight * k, wide = std::min(Width(text, s) + 34 * k, w);
+            if (d.on)
+                c.Lit(w - wide, mid - high / 2, wide, high, lit ? 1.0f : 0.72f);
+            Text(c, s, right, mid - 1 * k, w - 20 * k, d.on || lit ? kWhite : kBone, text, TA_RIGHT);
+            return;
+        }
+        if (d.kind == Kind::Foot || d.kind == Kind::Play)
+        {
+            const bool play = d.kind == Kind::Play;
+            if (play)
+                c.Plate(0, 0, w, h, true, enabled);
+            if (lit)
+                play ? c.Rect(0, h - 5 * k, w, 5 * k, kIce) : c.Lit(0, mid - high / 2, w, high);
+            Text(c, { play ? 50.0f : 27.0f }, w / 2, mid, w - 30 * k, !enabled ? kOff : play || lit ? kWhite : kBone, text, TA_CENTER);
             return;
         }
 
-        // An option: its value, and its name at the right; the chosen one on the bar.
+        // An option: its name, and its value at the right; the chosen one on the bar.
         const float vx = kValueX * k, vw = kValueW * k;
         if (lit)
-            c.Lit(vx + vw + 6 * k, mid - high / 2, w - vx - vw - 6 * k, high);
-        c.Mark(w - 5 * k, mid, high * 0.80f, lit ? kWhite : kMark);
-        const COLORREF ink = !enabled ? kOff : lit ? kWhite : RGB(208, 206, 200);
-        Text(c, { 33 }, right, mid, right - vx - vw - 14 * k, !enabled ? kOff : lit ? kWhite : kBone, Upper(text), TA_RIGHT);
-        const Style plain{ 30 };
+            c.Lit(0, mid - high / 2, vx - 10 * k, high);
+        const COLORREF ink = !enabled ? kOff : kWhite;
+        Text(c, { 29 }, kNameX * k, mid - 1 * k, vx - kNameX * k - 20 * k, !enabled ? kOff : lit ? kWhite : kBone, text);
+        const Style plain{ 26 };
         if (d.kind == Kind::Slider)
         {
             const float t = float(d.value - d.lo) / float(std::max(1, d.hi - d.lo));
@@ -467,7 +477,7 @@ namespace cbgh::ui
             auto& m = *reinterpret_cast<MEASUREITEMSTRUCT*>(lp);
             if (m.CtlType != ODT_MENU || m.itemData >= s_menuItems.size())
                 return false;
-            m.itemWidth = UINT(std::max(int(Width(s_menuItems[m.itemData].text, { 29 })) + K(30), K(300)));
+            m.itemWidth = UINT(std::max(int(Width(s_menuItems[m.itemData].text, { 25 })) + K(40), K(300)));
             m.itemHeight = UINT(s_menuItems[m.itemData].id ? K(48) : K(14));
             return true;
         }
@@ -488,7 +498,7 @@ namespace cbgh::ui
             {
                 if (hot)
                     c.Rect(0, 0, float(w), float(h), kRed);
-                Text(c, { 29 }, float(K(22)), h * 0.5f, float(w - K(30)), hot ? kWhite : item.current ? kIce : kBone, item.text);
+                Text(c, { 25 }, float(K(22)), h * 0.5f, float(w - K(30)), hot ? kWhite : item.current ? kIce : kBone, item.text);
             }
             c.Finish();
             BitBlt(d.hDC, d.rcItem.left, d.rcItem.top, w, h, c.dc, 0, 0, SRCCOPY);

@@ -1,6 +1,5 @@
-// The look of Setup and the launcher's smaller windows: the smoke, sand and rust red
-// of the F1 menu (runtime/src/gpu/xenia_bridge.cpp, ApplyStyle). Names below still say
-// "lava" for the accent colour (kept from the Fracture launcher this comes from).
+// The look of Setup and the launcher's smaller windows: the dark green, yellow and orange of the F1
+// menu (runtime/src/gpu/xenia_bridge.cpp, ApplyStyle). "Lava" is the accent colour, orange.
 //
 // Plain Win32: dark title bar (DWM), colours for statics / combo lists through
 // WM_CTLCOLOR*, buttons, checkboxes and sliders drawn here through NM_CUSTOMDRAW,
@@ -23,18 +22,18 @@
 
 namespace cbgh::theme
 {
-    constexpr COLORREF kBg = RGB(24, 22, 21);   // the menus' smoke
-    constexpr COLORREF kPanel = RGB(40, 37, 34);   // a section's panel
-    constexpr COLORREF kEdge = RGB(96, 90, 80);   // borders, slider track: grey
-    constexpr COLORREF kHover = RGB(92, 28, 12);
-    constexpr COLORREF kText = RGB(232, 226, 208);   // sand
-    constexpr COLORREF kDim = RGB(172, 165, 145);
-    constexpr COLORREF kDisabled = RGB(106, 101, 92);
-    constexpr COLORREF kLava = RGB(178, 42, 12);   // rust red (the accent)
-    constexpr COLORREF kLavaHot = RGB(224, 74, 32);   // bright red, highlights
-    constexpr COLORREF kLavaDeep = RGB(84, 22, 8);   // the red's shade
+    constexpr COLORREF kBg = RGB(16, 22, 12);
+    constexpr COLORREF kPanel = RGB(29, 37, 22);
+    constexpr COLORREF kEdge = RGB(98, 102, 64);
+    constexpr COLORREF kHover = RGB(104, 52, 12);
+    constexpr COLORREF kText = RGB(240, 238, 218);
+    constexpr COLORREF kDim = RGB(190, 188, 150);
+    constexpr COLORREF kDisabled = RGB(112, 114, 88);
+    constexpr COLORREF kLava = RGB(214, 90, 16);
+    constexpr COLORREF kLavaHot = RGB(246, 206, 40);
+    constexpr COLORREF kLavaDeep = RGB(112, 48, 10);
     constexpr COLORREF kOnLava = RGB(255, 255, 255);   // text and ticks on the accent colour
-    constexpr COLORREF kOnPrimary = RGB(255, 255, 255);   // text on the red Play button
+    constexpr COLORREF kOnPrimary = RGB(255, 255, 255);   // text on the orange Play button
 
     inline HBRUSH Brush(COLORREF c)
     {
@@ -56,7 +55,7 @@ namespace cbgh::theme
                    int(GetBValue(a) + (GetBValue(b) - GetBValue(a)) * t));
     }
 
-    // ---- Sections: stone panels with an orange heading, painted by the window ----
+    // ---- Sections: panels with a yellow heading, painted by the window ----
     struct Section
     {
         HWND parent;
@@ -74,7 +73,7 @@ namespace cbgh::theme
         Sections().push_back({ parent, r, title ? title : L"" });
     }
 
-    // The colour behind a control: a section's stone if it sits in one.
+    // The colour behind a control: a section's panel if it sits in one.
     inline COLORREF BackOf(HWND control)
     {
         HWND parent = GetParent(control);
@@ -126,7 +125,7 @@ namespace cbgh::theme
                 SetPixelV(dc, r.left + x, r.top, Mix(kLava, kEdge, t * 1.4));
                 SetPixelV(dc, r.left + x, r.top + 1, Mix(Mix(kLava, kPanel, 0.55), kPanel, t * 1.4));
             }
-            // Heading: small capitals in orange.
+            // Heading: small capitals in yellow.
             std::wstring upper = s.title;
             for (auto& c : upper)
                 c = wchar_t(towupper(c));
@@ -228,7 +227,7 @@ namespace cbgh::theme
             SetTheme(control, L"DarkMode_Explorer", nullptr);
     }
 
-    // WM_CTLCOLOR*: light text on the stone behind the control.
+    // WM_CTLCOLOR*: light text on the panel behind the control.
     inline bool CtlColor(UINT msg, WPARAM wp, LPARAM lp, LRESULT& out)
     {
         if (msg != WM_CTLCOLORSTATIC && msg != WM_CTLCOLORBTN && msg != WM_CTLCOLOREDIT && msg != WM_CTLCOLORLISTBOX)
