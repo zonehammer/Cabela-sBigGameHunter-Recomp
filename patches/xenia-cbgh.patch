@@ -21054,7 +21054,7 @@ index 000000000..c1236f899
 +
 +#endif  // XENIA_GPU_D3D12_WET_SMAA_TEX_H_
 diff --git a/src/xenia/gpu/d3d12/d3d12_command_processor.cc b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
-index 0ec70a7d1..0a8cf6d10 100644
+index 0ec70a7d1..abb238fe3 100644
 --- a/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_command_processor.cc
 @@ -8,6 +8,9 @@
@@ -21982,7 +21982,7 @@ index 0ec70a7d1..0a8cf6d10 100644
 +  FrWork& work = cbgh_work_[kind][what];
 +  ++work.count;
 +  work.amount += amount;
-+  if (cbgh_trace_frame_ && cbgh_trace_.size() < 400) {
++  if (cbgh_trace_frame_ && cbgh_trace_.size() < 4000 && kind != 4) {
 +    if (kind == 3 && what == cbgh_trace_last_draw_) {
 +      ++cbgh_trace_draw_run_;
 +    } else {
@@ -23290,7 +23290,7 @@ index 88bdcb438..0f92342c6 100644
    std::vector<D3D12_RESOURCE_BARRIER> barriers_;
  
 diff --git a/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc b/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
-index 342d282cf..174f6adf1 100644
+index 342d282cf..feee4ba00 100644
 --- a/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_render_target_cache.cc
 @@ -1297,7 +1297,13 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
@@ -23333,8 +23333,27 @@ index 342d282cf..174f6adf1 100644
  
    DeferredCommandList& command_list =
        command_processor_.GetDeferredCommandList();
-@@ -1412,6 +1436,12 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
+@@ -1410,8 +1434,31 @@ bool D3D12RenderTargetCache::Resolve(const Memory& memory,
+         // Invalidate textures and mark the range as scaled if needed.
+         texture_cache.MarkRangeAsResolved(resolve_info.copy_dest_extent_start,
                                            resolve_info.copy_dest_extent_length);
++#if XE_WET_RUNTIME
++        if (draw_resolution_scaled &&
++            !resolve_info.copy_dest_info.copy_dest_array) {
++          const uint32_t tile_bytes =
++              128 * FormatInfo::Get(xenos::TextureFormat(
++                                        resolve_info.copy_dest_info
++                                            .copy_dest_format))
++                        ->bits_per_pixel;
++          const auto& dest = resolve_info.copy_dest_coordinate_info;
++          texture_cache.FrShapeLastResolve(
++              resolve_info.copy_dest_base, tile_bytes,
++              dest.pitch_aligned_div_32 * tile_bytes,
++              (dest.offset_x_div_8 +
++               resolve_info.coordinate_info.width_div_8 + 3) /
++                  4);
++        }
++#endif
          written_address_out = resolve_info.copy_dest_extent_start;
          written_length_out = resolve_info.copy_dest_extent_length;
 +        if (copy_dest_info_out) {
@@ -23346,7 +23365,7 @@ index 342d282cf..174f6adf1 100644
          copied = true;
        } else {
          XELOGE(
-@@ -4400,6 +4430,52 @@ void D3D12RenderTargetCache::PerformTransfersAndResolveClears(
+@@ -4400,6 +4447,52 @@ void D3D12RenderTargetCache::PerformTransfersAndResolveClears(
      const std::vector<Transfer>* render_target_transfers,
      const uint64_t* render_target_resolve_clear_values,
      const Transfer::Rectangle* resolve_clear_rectangle) {
@@ -23399,7 +23418,7 @@ index 342d282cf..174f6adf1 100644
    assert_true(GetPath() == Path::kHostRenderTargets);
  
    const ui::d3d12::D3D12Provider& provider =
-@@ -6332,6 +6408,10 @@ void D3D12RenderTargetCache::DumpRenderTargets(uint32_t dump_base,
+@@ -6332,6 +6425,10 @@ void D3D12RenderTargetCache::DumpRenderTargets(uint32_t dump_base,
                                                 uint32_t dump_rows,
                                                 uint32_t dump_pitch) {
    assert_true(GetPath() == Path::kHostRenderTargets);
@@ -23442,7 +23461,7 @@ index 901d45925..cfbca4f08 100644
      return true;
    }
 diff --git a/src/xenia/gpu/d3d12/d3d12_texture_cache.cc b/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
-index b96c200b9..6f65bda83 100644
+index b96c200b9..82c40a05c 100644
 --- a/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
 +++ b/src/xenia/gpu/d3d12/d3d12_texture_cache.cc
 @@ -10,6 +10,7 @@
@@ -23781,7 +23800,7 @@ index b96c200b9..6f65bda83 100644
    TextureKey texture_key = d3d12_texture.key();
  
    DeferredCommandList& command_list =
-@@ -1644,6 +1911,59 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
+@@ -1644,6 +1911,86 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
    uint32_t texture_resolution_scale_y =
        texture_resolution_scaled ? draw_resolution_scale_y() : 1;
  
@@ -23790,6 +23809,9 @@ index b96c200b9..6f65bda83 100644
 +  // was last loaded, reload only the 32-row strips of tiles covering it (the
 +  // rest of the host texture still holds the same data).
 +  uint32_t cbgh_row_first = 0, cbgh_row_count = 0;  // in blocks; count 0 = all
++  // CBGH: and only the columns of tiles covering it (a picture drawn in left and
++  // right halves). Tiles of 32 and more bits per block are contiguous.
++  uint32_t cbgh_col_first = 0, cbgh_col_count = 0;  // in blocks; count 0 = all
 +  {
 +    static const bool partial_allowed =
 +        !std::getenv("CBGH_NO_PARTIAL_TEXTURE_RELOAD");
@@ -23811,7 +23833,29 @@ index b96c200b9..6f65bda83 100644
 +            (hi + (macro_row_bytes - 1)) / macro_row_bytes *
 +                xenos::kTextureTileWidthHeight,
 +            height_blocks);
-+        if (row_first < row_end && (row_end - row_first) * 4 <= height_blocks * 3) {
++        static const bool columns_allowed =
++            !std::getenv("CBGH_NO_PARTIAL_COLUMNS");
++        const uint32_t tile_bytes = bytes_per_block *
++                                    xenos::kTextureTileWidthHeight *
++                                    xenos::kTextureTileWidthHeight;
++        uint32_t col_first, col_end;
++        if (columns_allowed &&
++            !cbgh_ab_off.load(std::memory_order_relaxed) && row_first < row_end && block_width == 1 &&
++            block_height == 1 && bytes_per_block >= 4 &&
++            FrResolvedColumnsSince(d3d12_texture.cbgh_loaded_resolve_seq_,
++                                   texture_key.base_page << 12,
++                                   d3d12_texture.GetGuestBaseSize(), tile_bytes,
++                                   macro_row_bytes, col_first, col_end)) {
++          col_first *= xenos::kTextureTileWidthHeight;
++          col_end = std::min(col_end * xenos::kTextureTileWidthHeight, width);
++          if (col_first < col_end && (col_end - col_first) * 4 <= width * 3) {
++            cbgh_col_first = col_first;
++            cbgh_col_count = col_end - col_first;
++          }
++        }
++        if (row_first < row_end &&
++            (cbgh_col_count ||
++             (row_end - row_first) * 4 <= height_blocks * 3)) {
 +          cbgh_row_first = row_first;
 +          cbgh_row_count = row_end - row_first;
 +        }
@@ -23831,8 +23875,10 @@ index b96c200b9..6f65bda83 100644
 +                    texture_resolution_scaled ? " (resolved, scaled)" : "",
 +                    load_mips && uint32_t(texture_key.mip_max_level) ? " +mips"
 +                                                                     : "",
-+                    cbgh_row_count ? fmt::format(" rows {}-{} only", cbgh_row_first,
-+                                                cbgh_row_first + cbgh_row_count)
++                    cbgh_row_count ? fmt::format(" rows {}-{} columns {}+{} only",
++                                                cbgh_row_first,
++                                                cbgh_row_first + cbgh_row_count,
++                                                cbgh_col_first, cbgh_col_count)
 +                                  : std::string()),
 +        1);
 +  }
@@ -23841,7 +23887,15 @@ index b96c200b9..6f65bda83 100644
    // The loop counter can mean two things depending on whether the packed mip
    // tail is stored as mip 0, because in this case, it would be ambiguous since
    // both the base and the mips would be on "level 0", but stored in separate
-@@ -1721,6 +2041,11 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
+@@ -1718,9 +2065,19 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
+       level_host_slice_layout.Footprint.Depth =
+           std::max(depth >> level, uint32_t(1));
+     }
++#if XE_WET_RUNTIME
++    if (cbgh_col_count && is_base) {
++      level_host_slice_layout.Footprint.Width = cbgh_col_count;
++    }
++#endif
      level_host_slice_layout.Footprint.Width = xe::round_up(
          level_host_slice_layout.Footprint.Width * texture_resolution_scale_x,
          UINT(host_block_width));
@@ -23853,7 +23907,7 @@ index b96c200b9..6f65bda83 100644
      level_host_slice_layout.Footprint.Height = xe::round_up(
          level_host_slice_layout.Footprint.Height * texture_resolution_scale_y,
          UINT(host_block_height));
-@@ -1849,6 +2174,15 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
+@@ -1849,6 +2206,21 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
                                      block_height * texture_resolution_scale_y;
      load_constants.size_blocks[2] = level_depth;
      load_constants.height_texels = level_height;
@@ -23865,27 +23919,34 @@ index b96c200b9..6f65bda83 100644
 +          cbgh_row_first * level_guest_layout.row_pitch_bytes *
 +          (texture_resolution_scale_x * texture_resolution_scale_y);
 +    }
++    if (cbgh_col_count && is_base) {
++      load_constants.size_blocks[0] = cbgh_col_count * texture_resolution_scale_x;
++      load_constants.guest_offset +=
++          cbgh_col_first * xenos::kTextureTileWidthHeight * bytes_per_block *
++          (texture_resolution_scale_x * texture_resolution_scale_y);
++    }
 +#endif
  
      uint32_t group_count_x =
          (load_constants.size_blocks[0] +
-@@ -1946,8 +2280,14 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
+@@ -1946,8 +2318,15 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
      } else {
        source_box_ptr = nullptr;
      }
-+    UINT dest_y = 0;
++    UINT dest_x = 0, dest_y = 0;
 +#if XE_WET_RUNTIME
 +    if (cbgh_row_count && level == 0) {
 +      dest_y = cbgh_row_first * block_height * texture_resolution_scale_y;
++      dest_x = cbgh_col_first * texture_resolution_scale_x;
 +    }
 +#endif
      for (uint32_t slice = 0; slice < array_size; ++slice) {
 -      command_list.D3DCopyTextureRegion(&location_dest, 0, 0, 0,
-+      command_list.D3DCopyTextureRegion(&location_dest, 0, dest_y, 0,
++      command_list.D3DCopyTextureRegion(&location_dest, dest_x, dest_y, 0,
                                          &location_source, source_box_ptr);
        location_dest.SubresourceIndex += texture_level_count;
        location_source.PlacedFootprint.Offset += host_slice_size;
-@@ -1956,6 +2296,12 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
+@@ -1956,6 +2335,12 @@ bool D3D12TextureCache::LoadTextureDataFromResidentMemoryImpl(Texture& texture,
  
    command_processor_.ReleaseScratchGPUBuffer(copy_buffer, copy_buffer_state);
  
@@ -23898,7 +23959,7 @@ index b96c200b9..6f65bda83 100644
    return true;
  }
  
-@@ -2031,6 +2377,10 @@ uint32_t D3D12TextureCache::FindOrCreateTextureDescriptor(
+@@ -2031,6 +2416,10 @@ uint32_t D3D12TextureCache::FindOrCreateTextureDescriptor(
    } else {
      desc.Format = GetDXGIUnormFormat(texture_key);
    }
@@ -25406,7 +25467,7 @@ index e0fd8440d..15115f823 100644
                                    builder_->makeUintConstant(6)));
          {
 diff --git a/src/xenia/gpu/texture_cache.cc b/src/xenia/gpu/texture_cache.cc
-index 46820e2bb..4a89ce455 100644
+index 46820e2bb..31e459e09 100644
 --- a/src/xenia/gpu/texture_cache.cc
 +++ b/src/xenia/gpu/texture_cache.cc
 @@ -11,7 +11,14 @@
@@ -25490,7 +25551,7 @@ index 46820e2bb..4a89ce455 100644
      uint32_t page_first = start_unscaled >> 12;
      uint32_t page_last = (start_unscaled + length_unscaled - 1) >> 12;
      uint32_t block_first = page_first >> 5;
-@@ -261,6 +311,28 @@ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
+@@ -261,6 +311,64 @@ void TextureCache::MarkRangeAsResolved(uint32_t start_unscaled,
    shared_memory().RangeWrittenByGpu(start_unscaled, length_unscaled);
  }
  
@@ -25514,12 +25575,48 @@ index 46820e2bb..4a89ce455 100644
 +  }
 +  return lo < hi;
 +}
++
++std::atomic<bool> cbgh_ab_off{false};
++
++bool TextureCache::FrResolvedColumnsSince(uint64_t since_seq, uint32_t base,
++                                          uint32_t size, uint32_t tile_bytes,
++                                          uint32_t tile_row_bytes,
++                                          uint32_t& first,
++                                          uint32_t& end) const {
++  if (cbgh_resolve_seq_ - since_seq > kWetResolveLogSize || !tile_bytes ||
++      !tile_row_bytes || tile_row_bytes % tile_bytes) {
++    return false;
++  }
++  const uint32_t columns = tile_row_bytes / tile_bytes;
++  first = UINT32_MAX;
++  end = 0;
++  for (uint64_t seq = since_seq + 1; seq <= cbgh_resolve_seq_; ++seq) {
++    const FrResolveRange& range = cbgh_resolve_log_[seq % kWetResolveLogSize];
++    if (range.seq != seq || range.end <= base ||
++        range.start >= base + size) {
++      continue;
++    }
++    if (range.tile_bytes != tile_bytes ||
++        range.tile_row_bytes != tile_row_bytes || range.first_tile < base ||
++        (range.first_tile - base) % tile_bytes) {
++      return false;
++    }
++    const uint32_t column =
++        (range.first_tile - base) % tile_row_bytes / tile_bytes;
++    if (!range.tiles_across || column + range.tiles_across > columns) {
++      return false;
++    }
++    first = std::min(first, column);
++    end = std::max(end, column + range.tiles_across);
++  }
++  return first < end;
++}
 +#endif
 +
  uint32_t TextureCache::GuestToHostSwizzle(uint32_t guest_swizzle,
                                            uint32_t host_format_swizzle) {
    uint32_t host_swizzle = 0;
-@@ -283,6 +355,15 @@ uint32_t TextureCache::GuestToHostSwizzle(uint32_t guest_swizzle,
+@@ -283,6 +391,15 @@ uint32_t TextureCache::GuestToHostSwizzle(uint32_t guest_swizzle,
  void TextureCache::RequestTextures(uint32_t used_texture_mask) {
    const auto& regs = register_file();
  
@@ -25535,7 +25632,7 @@ index 46820e2bb..4a89ce455 100644
    if (texture_became_outdated_.exchange(false, std::memory_order_acquire)) {
      // A texture has become outdated - make sure whether textures are outdated
      // is rechecked in this draw and in subsequent ones to reload the new data
-@@ -527,6 +608,16 @@ void TextureCache::Texture::WatchCallback(
+@@ -527,6 +644,16 @@ void TextureCache::Texture::WatchCallback(
    }
  }
  
@@ -25552,7 +25649,7 @@ index 46820e2bb..4a89ce455 100644
  void TextureCache::WatchCallback(
      const std::unique_lock<std::recursive_mutex>& global_lock, void* context,
      void* data, uint64_t argument, bool invalidated_by_gpu) {
-@@ -539,6 +630,7 @@ void TextureCache::WatchCallback(
+@@ -539,6 +666,7 @@ void TextureCache::WatchCallback(
  void TextureCache::DestroyAllTextures(bool from_destructor) {
    ResetTextureBindings(from_destructor);
    textures_.clear();
@@ -25560,7 +25657,7 @@ index 46820e2bb..4a89ce455 100644
    COUNT_profile_set("gpu/texture_cache/textures", 0);
  }
  
-@@ -558,6 +650,55 @@ TextureCache::Texture* TextureCache::FindOrCreateTexture(TextureKey key) {
+@@ -558,6 +686,55 @@ TextureCache::Texture* TextureCache::FindOrCreateTexture(TextureKey key) {
               scaled_resolve_guest_layout.mips_total_extent_bytes))) {
        key.scaled_resolve = 1;
      }
@@ -25616,7 +25713,7 @@ index 46820e2bb..4a89ce455 100644
    }
  
    uint32_t host_width = key.GetWidth();
-@@ -584,7 +725,24 @@ TextureCache::Texture* TextureCache::FindOrCreateTexture(TextureKey key) {
+@@ -584,7 +761,24 @@ TextureCache::Texture* TextureCache::FindOrCreateTexture(TextureKey key) {
    // previously 0, now not 0, to save memory - common case in streaming.
    auto found_texture_it = textures_.find(key);
    if (found_texture_it != textures_.end()) {
@@ -25642,7 +25739,7 @@ index 46820e2bb..4a89ce455 100644
    }
  
    // Create the texture and add it to the map.
-@@ -675,6 +833,65 @@ bool TextureCache::LoadTextureData(Texture& texture) {
+@@ -675,6 +869,65 @@ bool TextureCache::LoadTextureData(Texture& texture) {
  
    texture.LogAction("Loaded");
  
@@ -25708,7 +25805,7 @@ index 46820e2bb..4a89ce455 100644
    return true;
  }
  
-@@ -867,6 +1084,59 @@ void TextureCache::ScaledResolveGlobalWatchCallback(
+@@ -867,6 +1120,59 @@ void TextureCache::ScaledResolveGlobalWatchCallback(
      // Resolves themselves do exactly the opposite of what this should do.
      return;
    }
@@ -25769,7 +25866,7 @@ index 46820e2bb..4a89ce455 100644
    // invalidated by their shared memory watches.
    uint32_t resolve_page_first = address_first >> 12;
 diff --git a/src/xenia/gpu/texture_cache.h b/src/xenia/gpu/texture_cache.h
-index c892eee32..761ecfdb0 100644
+index c892eee32..48a19ed21 100644
 --- a/src/xenia/gpu/texture_cache.h
 +++ b/src/xenia/gpu/texture_cache.h
 @@ -16,6 +16,7 @@
@@ -25780,7 +25877,7 @@ index c892eee32..761ecfdb0 100644
  
  #include "xenia/base/assert.h"
  #include "xenia/base/hash.h"
-@@ -53,6 +54,13 @@ namespace gpu {
+@@ -53,6 +54,19 @@ namespace gpu {
  // TODO(Triang3l): Attach the largest LOD to existing textures with a valid
  // mip_address but no base ever used yet (no base_address) to save memory
  // because textures are streamed this way anyway.
@@ -25791,14 +25888,32 @@ index c892eee32..761ecfdb0 100644
 +extern std::atomic<int> cbgh_trace_resolves;
 +#endif
 +
++#if XE_WET_RUNTIME
++// CBGH tests (CBGH_AB_TEST=1): the newer savings off for every other stretch
++// between two performance lines, so both are timed in one run.
++extern std::atomic<bool> cbgh_ab_off;
++#endif
++
  class TextureCache {
   public:
    // Hard limit, originating from the half-pixel offset filling hack in the
-@@ -81,6 +89,18 @@ class TextureCache {
+@@ -81,6 +95,35 @@ class TextureCache {
    virtual void BeginFrame();
  
    void MarkRangeAsResolved(uint32_t start_unscaled, uint32_t length_unscaled);
 +#if XE_WET_RUNTIME
++  // CBGH: the shape of the 2D resolve recorded last by MarkRangeAsResolved: the
++  // address of its first 32x32-block tile, the bytes of a tile and of a row of
++  // tiles in the destination, and how many tiles across it covers.
++  void FrShapeLastResolve(uint32_t first_tile, uint32_t tile_bytes,
++                          uint32_t tile_row_bytes, uint32_t tiles_across) {
++    FrResolveRange& range =
++        cbgh_resolve_log_[cbgh_resolve_seq_ % kWetResolveLogSize];
++    range.first_tile = first_tile & 0x1FFFFFFF;
++    range.tile_bytes = tile_bytes;
++    range.tile_row_bytes = tile_row_bytes;
++    range.tiles_across = tiles_across;
++  }
 +  // WET: every resolve into the scaled resolve memory, numbered, so a scaled
 +  // texture whose base was only partly overwritten since it was last loaded
 +  // can reload just the affected rows (the game writes a 320x184 depth image
@@ -25809,11 +25924,16 @@ index c892eee32..761ecfdb0 100644
 +  // record doesn't go back that far.
 +  bool FrResolvedSince(uint64_t since_seq, uint32_t base, uint32_t size,
 +                        uint32_t& lo, uint32_t& hi) const;
++  // CBGH: the columns of 32x32-block tiles [first, end) those resolves covered
++  // in a texture of this layout. False if that isn't known for one of them.
++  bool FrResolvedColumnsSince(uint64_t since_seq, uint32_t base, uint32_t size,
++                              uint32_t tile_bytes, uint32_t tile_row_bytes,
++                              uint32_t& first, uint32_t& end) const;
 +#endif
    // Ensures the memory backing the range in the scaled resolve address space is
    // allocated and returns whether it is.
    virtual bool EnsureScaledResolveMemoryCommitted(
-@@ -122,6 +142,13 @@ class TextureCache {
+@@ -122,6 +165,13 @@ class TextureCache {
    }
  
   protected:
@@ -25827,7 +25947,7 @@ index c892eee32..761ecfdb0 100644
    struct TextureKey {
      // Dimensions minus 1 are stored similarly to how they're stored in fetch
      // constants so fewer bits can be used, while the maximum size (8192 for 2D)
-@@ -233,6 +260,11 @@ class TextureCache {
+@@ -233,6 +283,11 @@ class TextureCache {
      void WatchCallback(
          const std::unique_lock<std::recursive_mutex>& global_lock, bool is_mip);
  
@@ -25839,7 +25959,7 @@ index c892eee32..761ecfdb0 100644
      // For LRU caching - updates the last usage frame and moves the texture to
      // the end of the usage queue. Must be called any time the texture is
      // referenced by any GPU work in the implementation to make sure it's not
-@@ -241,6 +273,13 @@ class TextureCache {
+@@ -241,6 +296,13 @@ class TextureCache {
  
      void LogAction(const char* action) const;
  
@@ -25853,7 +25973,7 @@ index c892eee32..761ecfdb0 100644
     protected:
      explicit Texture(TextureCache& texture_cache, const TextureKey& key);
  
-@@ -550,6 +589,19 @@ class TextureCache {
+@@ -550,6 +612,20 @@ class TextureCache {
    // Called when something in a texture binding is changed for the
    // implementation to update the internal dependencies of the binding.
    virtual void UpdateTextureBindingsImpl(uint32_t fetch_constant_mask) {}
@@ -25865,6 +25985,7 @@ index c892eee32..761ecfdb0 100644
 +  struct FrResolveRange {
 +    uint64_t seq;
 +    uint32_t start, end;
++    uint32_t first_tile, tile_bytes, tile_row_bytes, tiles_across;
 +  };
 +  static constexpr uint32_t kWetResolveLogSize = 256;
 +  FrResolveRange cbgh_resolve_log_[kWetResolveLogSize] = {};
@@ -25873,7 +25994,7 @@ index c892eee32..761ecfdb0 100644
  
   private:
    void UpdateTexturesTotalHostMemoryUsage(uint64_t add, uint64_t subtract);
-@@ -594,8 +646,30 @@ class TextureCache {
+@@ -594,8 +670,30 @@ class TextureCache {
    uint64_t current_submission_index_ = 0;
    uint64_t current_submission_time_ = 0;
  

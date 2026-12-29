@@ -39,7 +39,29 @@ a command after so many seconds (each needs a value): startmission, go_to_animal
 endMissionSuccess. Career maps are `<map>$mission0$0` with r1c1, r1c2, r2c1, r2c2, r1d1, r1d2, r3a2, r4d1, r4d2, r3b1, r3b2,
 r4c1, r5c1, r6c1, r6c2, r5d1, r5d2. Also `CBGH_DUMP_FRAMES`, `CBGH_CAMERA_LOG=1` (also counts the frames the hunter moves on),
 `CBGH_EFFECTS_LOG=1`, `CBGH_TRACE_HEALTH=1`, `CBGH_MENU_TRACE`, `CBGH_TEST_VOLUME=5`.
-Fixes that can be turned off: `CBGH_NO_FPS_UNLOCK=1`, `CBGH_NO_DATA_PATCH=1`, `CBGH_NO_SKIP_INTRO=1`.
+Fixes that can be turned off: `CBGH_NO_FPS_UNLOCK=1`, `CBGH_NO_DATA_PATCH=1`, `CBGH_NO_SKIP_INTRO=1`,
+`CBGH_NO_PARTIAL_COLUMNS=1` (below).
+
+## Speed (29 December 2026, i9-13900K and RTX 4090, first level, frame rate not capped)
+
+| | FPS | Graphics card, ms a frame |
+|---|---|---|
+| 4K | 104 (100 before) | 8.8 (9.25 before) |
+| 1440p | 120 | 4.4 to 4.8 |
+| 720p | 120 | 2.2 to 2.4 |
+| 720p at 40 FPS (handheld preset) | 40, 1 late frame in 400 | 3.7, the card clocks down |
+
+- The game draws the scene with 4x MSAA in four tiles (left / right, top / bottom), about 3,800 to 6,000 draws a
+  frame, and copies colour and depth out after each tile. At 4K the graphics card is the limit.
+- `FrResolvedColumnsSince` (Xenia patch, `texture_cache.cc`): a tile covers half the width, so only the 32-pixel
+  columns it wrote are loaded again, not only its rows. About 0.45 ms a frame at 4K. Not used at 720p, where nothing
+  is scaled.
+- `CBGH_AB_TEST=1` turns that saving off and on between two performance lines, so both are timed in one run. Two
+  separate runs differ by up to 10%, too much to judge a saving this small.
+- The depth of each tile is copied to two addresses, but the game draws in between, so the first can't be reused.
+- Below 4K the limit is the processor: the thread that passes the draws on ("GPU Commands") is busy about 80% of the
+  time, spread thinly over many functions, and the game's main thread waits for it. No single thing to fix.
+- Not done: scene without 4x MSAA. It would save the most, but it changes the picture.
 
 Checked: all 17 career maps and 35 instant hunts open without a crash, 32 starts in a row, a saved game goes on into a level,
 30 to 240 FPS at the right speed, 21:9 and 32:9.

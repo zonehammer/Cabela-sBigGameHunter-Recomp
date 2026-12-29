@@ -62,6 +62,8 @@ namespace cbgh::renderer
     // copies, resolves, texture loads, uploads, output, idle between
     // submissions, resolves' render target reads) and the number of frames measured; false if not measured.
     bool GpuTimes(uint64_t us[8], uint64_t& frames);
+    // CBGH_AB_TEST: turns the newer graphics savings off or on again; answers whether they were on.
+    bool FlipNewerSavings();
     // Video memory this process uses on the card and the system's budget for it,
     // plus what its GPU allocations take in system memory (upload/readback heaps)
     // and the whole process's private memory (0 where not measured).

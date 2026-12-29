@@ -3863,6 +3863,13 @@ namespace cbgh::renderer
         return false;
     }
 
+    bool FlipNewerSavings()
+    {
+        const bool wasOff = xe::gpu::cbgh_ab_off;
+        xe::gpu::cbgh_ab_off = !wasOff;
+        return !wasOff;
+    }
+
     bool GpuTimes(uint64_t us[8], uint64_t& frames)
     {
         frames = xe::gpu::cbgh_gpu_frames.load(std::memory_order_relaxed);

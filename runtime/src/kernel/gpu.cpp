@@ -963,6 +963,12 @@ static void NotePerformance()
                 "targets %.2f + writing %.2f], texture loads %.2f, uploads %.2f, output %.2f), idle between "
                 "submissions %.2f",
                 busy, ms[0], ms[1], ms[2] + ms[7], ms[7], ms[2], ms[3], ms[4], ms[5], ms[6]);
+            static const bool abTest = std::getenv("CBGH_AB_TEST") != nullptr;
+            if (abTest)   // times two versions of the graphics work in one run
+            {
+                Log("   GPU: the lines above were with the newer savings %s",
+                    cbgh::renderer::FlipNewerSavings() ? "ON" : "OFF");
+            }
             uint64_t vramUsed, vramBudget, sysUsed, privUsed;
             if (cbgh::renderer::VideoMemory(vramUsed, vramBudget, sysUsed, privUsed))
                 Log("   Video memory: %llu MB used of %llu MB available%s; GPU data in system memory %llu MB; "
