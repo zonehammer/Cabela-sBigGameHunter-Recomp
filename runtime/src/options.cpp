@@ -141,6 +141,10 @@ namespace cbgh::options
             // a fixed 1/60 s per update, so the vblank is 60, always. 30 and 40 are a
             // wait before each swap, with more updates per frame (qt_fps.cpp).
             renderer::SetVsyncRate(60u);
+#elif GAME_CBGH
+            // Cabela's Big Game Hunter shows a picture on every vblank and goes by the clock,
+            // so the vblank rate is the frame rate (120 on the title screen with two a frame).
+            renderer::SetVsyncRate(uint32_t(fps));
 #elif GAME_DS
             // Fracture presents on every vblank, as fast as it can draw (about
             // 30 FPS on the console; 60 on a PC with 60 Hz vblanks), and times its
@@ -184,7 +188,7 @@ namespace cbgh::options
             // Fracture has no frame limiter of its own: it presents every second guest vblank,
             // so pacing runs the vblank at the paced rate instead.
             // Games with one present per vblank (above) run it at the paced rate itself.
-            constexpr double kVblanksPerFrame = GAME_DS ? 1.0 : 2.0;   // (Cabela's Big Game Hunter: two, else half the frame rate)
+            constexpr double kVblanksPerFrame = GAME_DS || GAME_CBGH ? 1.0 : 2.0;
 #if GAME_DWG3
             // The vblank keeps the game's 60, at the display's exact 60th with V-Sync.
             if (paced > 0 && std::abs(hz / std::round(hz / 60) - 60) < 0.3)

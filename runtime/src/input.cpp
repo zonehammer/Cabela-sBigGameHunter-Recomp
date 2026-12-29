@@ -969,6 +969,11 @@ namespace cbgh
             SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS4_RUMBLE, "1");
             SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_RUMBLE, "1");
             SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_PLAYER_LED, "1");
+            if (std::getenv("CBGH_NO_PADS"))   // test runs: leave the real controllers alone
+            {
+                s_sdlState = 2;
+                return;
+            }
             if (SDL_Init(SDL_INIT_GAMECONTROLLER) != 0)
             {
                 Log("Input: SDL could not start (%s); using XInput (XInput controllers only)", SDL_GetError());
