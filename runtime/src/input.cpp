@@ -1198,7 +1198,7 @@ namespace cbgh
         if (playing && !s_introPlaying)
             s_introSince = SinceStart();
         if (playing != s_introPlaying.load())
-            Log(playing ? "Skip intro: pressing A through the startup logos" : "Skip intro: done");
+            Log(playing ? "Skip intro: pressing a button through the startup films" : "Skip intro: done");
         s_introPlaying = playing;
     }
 
@@ -1567,13 +1567,13 @@ namespace cbgh
         uint16_t extra = 0;
         int16_t klx = 0, kly = 0, krx = 0, kry = 0;
         // skip_intro: A taps (0.1 s every 0.4 s) while a startup logo movie plays.
-        if (s_introPlaying && options::SkipIntro() && !GAME_AFRO && !GAME_DTR && !GAME_CBGH)   // Cabela's Big Game Hunter: cbgh_movies.cpp
+        if (s_introPlaying && options::SkipIntro() && !GAME_AFRO && !GAME_DTR)
         {
             double t = SinceStart() - s_introSince;
             if (t > 30)   // never longer than any intro (in case the end is never seen)
                 s_introPlaying = false;
             if (t > 0.3 && std::fmod(t, 0.4) < 0.1)
-                extra |= kA;
+                extra |= GAME_CBGH ? kStart : kA;   // Cabela's Big Game Hunter ends its films with Start
         }
         uint16_t scripted = 0;
         s_scriptRunning = Auto().Now(scripted, out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);

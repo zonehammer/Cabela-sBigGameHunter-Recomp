@@ -554,12 +554,12 @@ namespace
             std::string ext = r.host.extension().string();
             for (auto& c : ext)
                 c = char(std::tolower((unsigned char)c));
-            if (ext == ".bik" || ext == ".vp6")
+            if (ext == ".bik" || ext == ".vp6" || ext == ".wmv")
             {
                 f->movie = true;
                 s_openMovies++;
             }
-            if (ext == ".bik" && options::VideoMode() && VideoFillsScreen(r.host.filename().string()))
+            if ((ext == ".bik" || ext == ".wmv") && options::VideoMode() && VideoFillsScreen(r.host.filename().string()))
             {
                 f->video = true;
                 VideoFileOpened(r.host.filename().string());
@@ -632,7 +632,7 @@ namespace
 #endif
             // The logo and legal movies at startup: skip_intro presses A
             // through them (a missing movie is a "dirty disc" to the game).
-            if (ext == ".bik" || (GAME_VBFA && ext == ".usm"))
+            if (ext == ".bik" || (GAME_VBFA && ext == ".usm") || (GAME_CBGH && ext == ".wmv"))
             {
                 std::string file = r.host.filename().string();
                 for (auto& c : file)
@@ -644,6 +644,8 @@ namespace
                 if (file == "sega.usm")   // all the startup logos are in this one
 #elif GAME_AFRO
                 if (file.rfind("bng", 0) == 0)   // bng_eu.bik: both logos; two_headbands.bik is the story's
+#elif GAME_CBGH
+                if (file == "atvi.wmv" || file == "funlabs.wmv" || file == "legal.wmv" || file == "intro.wmv")
 #else
                 if (file == "thq_logo_hd.bik" || file == "paradoxcp_logo.bik" || file == "nsi_logo.bik" ||
                     file == "title_legal.bik")

@@ -307,7 +307,7 @@ GUEST_IMPORT(XAudioUnregisterRenderDriverClient)
 // XAudioSubmitRenderDriverFrame(driver, samples): 6 channels x 256 big-endian floats.
 GUEST_IMPORT(XAudioSubmitRenderDriverFrame)
 {
-#if GAME_VBFA
+#if GAME_VBFA || GAME_CBGH
     // The startup movie being skipped: silent, or its first half second is heard and cut off.
     // What it had queued already (85 ms) plays on after it closes.
     static uint64_t s_quietUntil = 0;
