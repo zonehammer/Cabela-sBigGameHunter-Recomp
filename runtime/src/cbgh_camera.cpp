@@ -79,6 +79,8 @@ PPC_FUNC(sub_829C9660)
         StoreF(base, command, float(-tilt * 0.3));
         StoreF(base, command + 4, float(-turn * 0.3));
     }
+    if (LogOn() && std::abs(LoadF(base, command + 4)) > 0.2f)
+        Log("Turn before the mouse: %+.3f deg", LoadF(base, command + 4));
     double dx = 0, dy = 0;
     if (!options::MouseAim() || !options::MouseNative() || !TakeLookDelta(dx, dy) || (!dx && !dy))
         return;
@@ -88,7 +90,7 @@ PPC_FUNC(sub_829C9660)
     const double k = options::MouseSensitivity() / 100.0 * 0.035 * zoom;
     const float tilt = LoadF(base, command), turn = LoadF(base, command + 4);
     StoreF(base, command, float(tilt + dy * k * (options::MouseInvertY() ? -1 : 1)));
-    StoreF(base, command + 4, float(turn - dx * k));
+    StoreF(base, command + 4, float(turn + dx * k));   // a positive turn is to the right, as with the stick
     static bool s_said = false;
     if (!s_said)
         s_said = true, Log("Mouse: turns the view directly");
