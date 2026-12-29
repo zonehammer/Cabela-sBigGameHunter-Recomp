@@ -37,6 +37,8 @@ namespace
     constexpr uint32_t kFenceLoopReturn = 0x823DB120;   // lr of the call in sub_823DB090
 #elif GAME_SC5
     constexpr uint32_t kFenceLoopReturn = 0x824D3DB0;   // lr of the call in sub_824D3D18
+#elif GAME_CBGH
+    constexpr uint32_t kFenceLoopReturn = 0x8247C1E0;   // lr of the call in sub_8247C150
 #else
     constexpr uint32_t kFenceLoopReturn = 0x8305EA78;   // lr of the call in sub_8305E9E0
 #endif
@@ -155,4 +157,7 @@ PPC_FUNC(sub_823DFE90) { Wait(ctx, base); __imp__sub_823DFE90(ctx, base); }
 #elif GAME_SC5
 extern "C" void __imp__sub_824DA300(PPCContext& ctx, uint8_t* base);
 PPC_FUNC(sub_824DA300) { Wait(ctx, base); __imp__sub_824DA300(ctx, base); }
+#elif GAME_CBGH
+extern "C" void __imp__sub_8247D560(PPCContext& ctx, uint8_t* base);
+PPC_FUNC(sub_8247D560) { Wait(ctx, base); __imp__sub_8247D560(ctx, base); }
 #endif
