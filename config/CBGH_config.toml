@@ -1,0 +1,90 @@
+# XenonRecomp config for Cabela's Big Game Hunter (Xbox 360). Title ID: 41560800.
+# Paths are relative to this file. Build the `recompile` target to run it.
+[main]
+file_path = "../game/extracted/default.xex"
+out_directory_path = "../generated/ppc"
+switch_table_file_path = "CBGH_switch_tables.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = false
+xer_as_local = false
+reserved_as_local = false
+cr_as_local = false
+non_argument_as_local = false
+non_volatile_as_local = false
+
+# Register save/restore helpers (tools/find_helpers.py on the unpacked image; each pattern
+# matches once).
+restgprlr_14_address = 0x824376A0
+savegprlr_14_address = 0x82437650
+restfpr_14_address   = 0x82444CBC
+savefpr_14_address   = 0x82444C70
+restvmx_14_address   = 0x828F1DF8
+savevmx_14_address   = 0x828F1B60
+restvmx_64_address   = 0x828F1E8C
+savevmx_64_address   = 0x828F1BF4
+
+# CRT setjmp/longjmp (MSVC CRT): setjmp stores f14 onwards at r3, longjmp loads them from r7.
+setjmp_address  = 0x828F0400
+longjmp_address = 0x8243E030
+
+# Functions whose branches or switch tables leave the analyser's bounds, one entry per real
+# function (tools/find_leaf_bounds.py). None has a .pdata entry. Don't use fix_switch_bounds.py here:
+# it also takes the 8 bytes of exception data before .pdata functions for code, and an entry there
+# would hide the real function.
+functions = [
+    { address = 0x821500B0, size = 0x148 },
+    { address = 0x8228A280, size = 0x7C },
+    { address = 0x822E4958, size = 0xE0 },
+    { address = 0x82328BB8, size = 0x74 },
+    { address = 0x82328C30, size = 0xB8 },
+    { address = 0x8233E520, size = 0xB4 },
+    { address = 0x8233E5D8, size = 0xB4 },
+    { address = 0x8234C4E0, size = 0x8C },
+    { address = 0x8235FBD0, size = 0x2DC },
+    { address = 0x8239A0B8, size = 0xB8 },
+    { address = 0x82473B48, size = 0x68 },
+    { address = 0x8247F8A8, size = 0xEC },
+    { address = 0x824CCB38, size = 0x100 },
+    { address = 0x82506550, size = 0x114 },
+    { address = 0x8250CA38, size = 0xA0 },
+    { address = 0x82558000, size = 0x110 },
+    { address = 0x825E6570, size = 0x80 },
+    { address = 0x825EBBE8, size = 0x40 },
+    { address = 0x825EBC58, size = 0x60 },
+    { address = 0x826877B8, size = 0x78 },
+    { address = 0x826E3478, size = 0xBC },
+    { address = 0x826E3538, size = 0xB8 },
+    { address = 0x826E35F0, size = 0x80 },
+    { address = 0x826E3670, size = 0x58 },
+    { address = 0x826E3718, size = 0x68 },
+    { address = 0x826E3780, size = 0x64 },
+    { address = 0x826E3A10, size = 0x58 },
+    { address = 0x826E3A68, size = 0x5C },
+    { address = 0x826E3AF8, size = 0x198 },
+    { address = 0x826E3C90, size = 0x16C },
+    { address = 0x826E3E68, size = 0xC8 },
+    { address = 0x826E60B8, size = 0xC0 },
+    { address = 0x82710F40, size = 0xA8 },
+    { address = 0x82732490, size = 0xF4 },
+    { address = 0x82732588, size = 0x130 },
+    { address = 0x827334C8, size = 0x150 },
+    { address = 0x82755580, size = 0x11C },
+    { address = 0x827557E0, size = 0xD0 },
+    { address = 0x827558B0, size = 0x4D8 },
+    { address = 0x82756888, size = 0x364 },
+    { address = 0x82782770, size = 0x228 },
+    { address = 0x82794888, size = 0x68 },
+    { address = 0x82794918, size = 0x78 },
+    { address = 0x82796138, size = 0xD4 },
+    { address = 0x82855888, size = 0x2E0 },
+    { address = 0x8285C4E8, size = 0x48 },
+    { address = 0x8285CF80, size = 0x48 },
+    { address = 0x8285CFC8, size = 0x48 },
+    { address = 0x828DBC90, size = 0xF4 },
+    { address = 0x828E6988, size = 0x74 },
+    { address = 0x828F6F18, size = 0xAC },
+    { address = 0x82935C90, size = 0x98 },
+    { address = 0x82995200, size = 0x88 },
+]

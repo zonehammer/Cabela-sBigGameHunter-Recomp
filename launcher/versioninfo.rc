@@ -1,0 +1,37 @@
+// Version-info block shared by CBGHRecomp.exe, CBGHLauncher.exe and CBGHSetup.exe.
+// Windows shows it under Properties > Details, and antivirus heuristics trust an exe with
+// one more than an anonymous one. Include it from a .rc after defining:
+//   CBGH_VI_DESCRIPTION  "..."   (FileDescription)
+//   CBGH_VI_FILENAME     "..."   (OriginalFilename / InternalName)
+// cbgh_version_rc.h (written by CMake from VERSION) supplies the numbers.
+#include <winver.h>
+#include "cbgh_version_rc.h"
+
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION    CBGH_VER_MAJOR, CBGH_VER_MINOR, CBGH_VER_PATCH, 0
+ PRODUCTVERSION CBGH_VER_MAJOR, CBGH_VER_MINOR, CBGH_VER_PATCH, 0
+ FILEFLAGSMASK  VS_FFI_FILEFLAGSMASK
+ FILEFLAGS      0
+ FILEOS         VOS_NT_WINDOWS32
+ FILETYPE       VFT_APP
+ FILESUBTYPE    VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "080904B0"
+        BEGIN
+            VALUE "CompanyName",      "zonehammer"
+            VALUE "FileDescription",  CBGH_VI_DESCRIPTION
+            VALUE "FileVersion",      CBGH_VER_STRING
+            VALUE "InternalName",     CBGH_VI_FILENAME
+            VALUE "LegalCopyright",   "Cabela's Big Game Hunter Recompiled project (MIT). Cabela's Big Game Hunter is a trademark of its owners."
+            VALUE "OriginalFilename", CBGH_VI_FILENAME
+            VALUE "ProductName",      "Cabela's Big Game Hunter Recompiled"
+            VALUE "ProductVersion",   CBGH_VER_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0809, 1200
+    END
+END
