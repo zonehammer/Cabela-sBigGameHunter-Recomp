@@ -5,18 +5,18 @@
 <p align="center">A native Windows port of <b>Cabela's Big Game Hunter</b> (Xbox 360), built from your own disc.</p>
 
 <p align="center">
-  <a href="https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp/releases/latest"><img src="https://img.shields.io/github/v/release/zonehammer/-Cabela-sBigGameHunter-Recomp?label=release&color=b3121d" alt="Latest release"></a>
-  <a href="https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp/actions/workflows/windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/zonehammer/-Cabela-sBigGameHunter-Recomp/windows.yml?branch=main&label=build" alt="Build status"></a>
+  <a href="https://github.com/zonehammer/Cabela-sBigGameHunter-Recomp/releases/latest"><img src="https://img.shields.io/github/v/release/zonehammer/Cabela-sBigGameHunter-Recomp?label=release&color=b3121d" alt="Latest release"></a>
+  <a href="https://github.com/zonehammer/Cabela-sBigGameHunter-Recomp/actions/workflows/windows.yml"><img src="https://img.shields.io/github/actions/workflow/status/zonehammer/Cabela-sBigGameHunter-Recomp/windows.yml?branch=main&label=build" alt="Build status"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-3c3c40" alt="Windows 10 and 11">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-8a929c" alt="MIT licence"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp/releases/latest"><b>Download</b></a> ·
+  <a href="https://github.com/zonehammer/Cabela-sBigGameHunter-Recomp/releases/latest"><b>Download</b></a> ·
   <a href="#screenshots">Screenshots</a> ·
   <a href="#features">Features</a> ·
   <a href="#installing-windows-1011-64-bit">Installing</a> ·
-  <a href="https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp/issues">Report a problem</a>
+  <a href="https://github.com/zonehammer/Cabela-sBigGameHunter-Recomp/issues">Report a problem</a>
 </p>
 
 > [!IMPORTANT]
@@ -68,7 +68,7 @@ At 21:9:
 **Version 0.1.0, the first one.** The game starts, begins a new career, saves, loads and plays. Each of the 17 career maps
 and 35 instant hunts has been opened for a moment, and the game runs at the same speed from 30 to 240 FPS.
 Nobody has played it from start to finish yet, so please
-[report](https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp/issues) what you find.
+[report](https://github.com/zonehammer/Cabela-sBigGameHunter-Recomp/issues) what you find.
 
 Not tested yet: finishing hunts and seasons one after another, long sessions, a real ultrawide monitor, DLC, handheld PCs and
 Linux. Two cheats, unnoticed and all equipment, have not been compared with and without. Online features aren't supported.
@@ -81,7 +81,7 @@ You need your own Cabela's Big Game Hunter disc image, or the folder of an alrea
 (the extracted disc takes 3 GB of it), besides the disc image itself.
 
 1. Download **CBGHSetup.exe** from the
-   [latest release](https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp/releases/latest).
+   [latest release](https://github.com/zonehammer/Cabela-sBigGameHunter-Recomp/releases/latest).
 2. Run it, choose your disc image (or extracted folder) and a folder to install to, and press
    **Install**. It downloads the build tools it needs (Git, CMake, Ninja, Clang, Python),
    gets this source code, extracts your disc and builds the game on your PC. The first build
@@ -104,8 +104,8 @@ saves and settings stay.
 2. Build:
 
    ```bat
-   git clone --recursive https://github.com/zonehammer/-Cabela-sBigGameHunter-Recomp.git
-   cd -Cabela-sBigGameHunter-Recomp
+   git clone --recursive https://github.com/zonehammer/Cabela-sBigGameHunter-Recomp.git
+   cd Cabela-sBigGameHunter-Recomp
    python tools\build.py --iso "D:\path\to\CabelasBigGameHunter.iso"
    ```
 
