@@ -2626,11 +2626,13 @@ namespace
                 { "Endless ammo", "Your guns never run out or need reloading.", cbgh::options::InfiniteAmmo, cbgh::options::SetInfiniteAmmo },
                 { "Endless focus", "Focus mode never runs out.", cbgh::options::InfiniteGauge, cbgh::options::SetInfiniteGauge },
 #elif GAME_CBGH
-                { "God mode", "Hits take no health off you.", cbgh::options::GodMode, cbgh::options::SetGodMode },
-                { "Squad god mode", "Lugo and Adams can't be brought down either.", cbgh::options::SquadGod, cbgh::options::SetSquadGod },
-                { "One-hit kills", "Any hit of yours kills an enemy.", cbgh::options::OneHitKills, cbgh::options::SetOneHitKills },
-                { "Endless ammo", "Guns and grenades never run out or need reloading.", cbgh::options::InfiniteAmmo, cbgh::options::SetInfiniteAmmo },
-                { "Unlock all chapters", "Every chapter in Select Chapter. This stays in your save, also when you turn it off again.", cbgh::options::UnlockChapters, cbgh::options::SetUnlockChapters },
+                { "God mode", "You take no damage.", cbgh::options::GodMode, cbgh::options::SetGodMode },
+                { "Endless ammo", "Your guns never run out.", cbgh::options::InfiniteAmmo, cbgh::options::SetInfiniteAmmo },
+                { "One-shot kills", "Any hit of yours brings an animal down.", cbgh::options::OneHitKills, cbgh::options::SetOneHitKills },
+                { "Unnoticed", "Animals don't see, hear or smell you.", cbgh::options::Unnoticed, cbgh::options::SetUnnoticed },
+                { "Endless hunter sense", "The hunter sense never runs out.", cbgh::options::HunterSense, cbgh::options::SetHunterSense },
+                { "Freeze animals", "Animals stay where they are.", cbgh::options::FreezeAnimals, cbgh::options::SetFreezeAnimals },
+                { "Unlock all equipment", "Every item in the shop. This stays in your save, also when you turn it off again.", cbgh::options::UnlockItems, cbgh::options::SetUnlockItems },
 #else
                 { "God mode", "Hits take no health off you. Turn it off for the first boss: the story needs you to lose.", cbgh::options::GodMode, cbgh::options::SetGodMode },
                 { "One-hit kills", "Any hit of yours kills an enemy. Turn it off if a boss fight gets stuck.", cbgh::options::OneHitKills, cbgh::options::SetOneHitKills },

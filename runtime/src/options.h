@@ -75,10 +75,14 @@ namespace cbgh::options
     int ColourStrength();
     struct Effects { int glow, motion, distance, colour, shake; };
     void SetEffects(const Effects& e);
-    bool SquadGod();                // Spec Ops: Lugo and Adams (cbgh_cheats.cpp)
-    void SetSquadGod(bool v);
-    bool UnlockChapters();
-    void SetUnlockChapters(bool v);
+    bool Unnoticed();               // animals don't notice you (cbgh_cheats.cpp)
+    void SetUnnoticed(bool v);
+    bool UnlockItems();
+    void SetUnlockItems(bool v);
+    bool HunterSense();
+    void SetHunterSense(bool v);
+    bool FreezeAnimals();
+    void SetFreezeAnimals(bool v);
     bool OneHitKills();
     void SetOneHitKills(bool v);
     bool InfiniteTequila();
@@ -91,8 +95,8 @@ namespace cbgh::options
     void SetEffects30(bool v);
     // Fracture camera field of view in degrees: the game's Graphics.FOV setting (65 = its own).
     int CameraFov();
-    constexpr int kGameCameraFov = GAME_CBGH ? 70 : GAME_DWG3 ? 59 : GAME_VBFA ? 86 : GAME_QT ? 81 : GAME_LP2 ? 73 : GAME_JWSH ? 90 : GAME_FR ? 52 : GAME_AFRO ? 83 : 65;
-    constexpr int kMinCameraFov = GAME_LP2 || GAME_QT || GAME_VBFA || GAME_AFRO || GAME_DTR || GAME_CBGH ? 60 : 50, kMaxCameraFov = GAME_JWSH ? 160 : 110;
+    constexpr int kGameCameraFov = GAME_CBGH ? 62 : GAME_DWG3 ? 59 : GAME_VBFA ? 86 : GAME_QT ? 81 : GAME_LP2 ? 73 : GAME_JWSH ? 90 : GAME_FR ? 52 : GAME_AFRO ? 83 : 65;
+    constexpr int kMinCameraFov = GAME_LP2 || GAME_QT || GAME_VBFA || GAME_AFRO || GAME_DTR ? 60 : 50, kMaxCameraFov = GAME_JWSH ? 160 : 110;
     void SetCameraFov(int v);
     // Quantum Theory, in percent of the game's own: how much is seen while aiming
     // (qt_camera.cpp) and the size of the crosshair (qt_crosshair.cpp).

@@ -40,7 +40,7 @@ namespace cbgh::options
         std::atomic<bool> s_inCutscene{ false };
         std::atomic<int> s_videoMode{ GAME_AFRO || GAME_DTR || GAME_CBGH ? 0 : 1 };
         int s_scale = 1, s_scaleRunning = 1;
-        std::atomic<int> s_squadGod{ 0 }, s_unlockChapters{ 0 };
+        std::atomic<int> s_unnoticed{ 0 }, s_unlockItems{ 0 }, s_hunterSense{ 0 }, s_freezeAnimals{ 0 };
         std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ GAME_AFRO || GAME_DTR || GAME_CBGH ? 1 : 0 }, s_wideScenes{ 1 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteGold{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_bloom{ GAME_AFRO || GAME_DTR || GAME_CBGH ? 100 : 50 }, s_dofStrength{ GAME_DTR ? 50 : 100 }, s_motionStrength{ 50 }, s_colourStrength{ 100 }, s_shakeStrength{ 100 }, s_cameraFov{ kGameCameraFov }, s_aimView{ 100 }, s_crosshair{ 100 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
         // cbgh.ini lives next to the exe, where the launcher edits it - not in
         // whatever folder the game was started from (two copies drifted apart:
@@ -291,11 +291,11 @@ namespace cbgh::options
         std::fprintf(f, "one_hit_kills = %d\ninfinite_ammo = %d\ninfinite_focus = %d\n", s_oneHitKills.load(), s_infiniteAmmo.load(), s_infiniteGauge.load());
 #endif
 #if GAME_CBGH
-        std::fprintf(f, "# bloom, motion_strength, dof_strength, colour_strength, shake_strength: how strong the game's own glow, motion blur, distance blur,\n# colour effects and camera shake are, 0 to 100 (100 = as designed)\n");
-        std::fprintf(f, "bloom = %d\nmotion_strength = %d\ndof_strength = %d\ncolour_strength = %d\nshake_strength = %d\n", s_bloom.load(), s_motionStrength.load(),
-                     s_dofStrength.load(), s_colourStrength.load(), s_shakeStrength.load());
-        std::fprintf(f, "# cheats (work at once): god_mode = no damage, squad_god = none for Lugo and Adams either, one_hit_kills,\n# infinite_ammo = never reload or run out, unlock_chapters = every chapter in Select Chapter (stays in the save)\n");
-        std::fprintf(f, "squad_god = %d\none_hit_kills = %d\ninfinite_ammo = %d\nunlock_chapters = %d\n", s_squadGod.load(), s_oneHitKills.load(), s_infiniteAmmo.load(), s_unlockChapters.load());
+        std::fprintf(f, "# bloom, motion_strength, dof_strength: how strong the game's own glow, motion blur and distance blur are,\n# 0 to 100 (100 = as designed)\n");
+        std::fprintf(f, "bloom = %d\nmotion_strength = %d\ndof_strength = %d\n", s_bloom.load(), s_motionStrength.load(), s_dofStrength.load());
+        std::fprintf(f, "# cheats (work at once): god_mode = no damage, infinite_ammo, one_hit_kills, unnoticed = animals don't notice you,\n# hunter_sense = never runs out, freeze_animals, unlock_items = all equipment (stays in the save)\n");
+        std::fprintf(f, "one_hit_kills = %d\ninfinite_ammo = %d\nunnoticed = %d\nhunter_sense = %d\nfreeze_animals = %d\nunlock_items = %d\n", s_oneHitKills.load(),
+                     s_infiniteAmmo.load(), s_unnoticed.load(), s_hunterSense.load(), s_freezeAnimals.load(), s_unlockItems.load());
 #endif
         std::fprintf(f, "god_mode = %d\n", s_godMode.load());
 #if !GAME_AFRO && !GAME_DTR && !GAME_CBGH
@@ -688,8 +688,10 @@ namespace cbgh::options
                 else if (!std::strcmp(key, "shake_strength")) s_shakeStrength = Clamp(value, 0, 100);
                 else if (!std::strcmp(key, "infinite_focus")) s_infiniteGauge = value != 0;
                 else if (!std::strcmp(key, "infinite_gold")) s_infiniteGold = value != 0;
-                else if (!std::strcmp(key, "squad_god")) s_squadGod = value != 0;
-                else if (!std::strcmp(key, "unlock_chapters")) s_unlockChapters = value != 0;
+                else if (!std::strcmp(key, "unnoticed")) s_unnoticed = value != 0;
+                else if (!std::strcmp(key, "hunter_sense")) s_hunterSense = value != 0;
+                else if (!std::strcmp(key, "freeze_animals")) s_freezeAnimals = value != 0;
+                else if (!std::strcmp(key, "unlock_items")) s_unlockItems = value != 0;
                 else if (!std::strcmp(key, "one_hit_kills")) s_oneHitKills = value != 0;
                 else if (!std::strcmp(key, "infinite_tequila")) s_infiniteTequila = value != 0;
                 else if (!std::strcmp(key, "fast_bombs")) s_fastBombs = value != 0;
@@ -1039,10 +1041,14 @@ namespace cbgh::options
         s_colourStrength = Clamp(e.colour, 0, 100), s_shakeStrength = Clamp(e.shake, 0, 100);
         Save();
     }
-    bool SquadGod() { return s_squadGod.load(std::memory_order_relaxed) != 0; }
-    void SetSquadGod(bool v) { s_squadGod = v; Save(); }
-    bool UnlockChapters() { return s_unlockChapters.load(std::memory_order_relaxed) != 0; }
-    void SetUnlockChapters(bool v) { s_unlockChapters = v; Save(); }
+    bool Unnoticed() { return s_unnoticed.load(std::memory_order_relaxed) != 0; }
+    void SetUnnoticed(bool v) { s_unnoticed = v; Save(); }
+    bool HunterSense() { return s_hunterSense.load(std::memory_order_relaxed) != 0; }
+    void SetHunterSense(bool v) { s_hunterSense = v; Save(); }
+    bool FreezeAnimals() { return s_freezeAnimals.load(std::memory_order_relaxed) != 0; }
+    void SetFreezeAnimals(bool v) { s_freezeAnimals = v; Save(); }
+    bool UnlockItems() { return s_unlockItems.load(std::memory_order_relaxed) != 0; }
+    void SetUnlockItems(bool v) { s_unlockItems = v; Save(); }
     bool OneHitKills() { return s_oneHitKills.load(std::memory_order_relaxed) != 0; }
     void SetOneHitKills(bool v) { s_oneHitKills = v; Save(); }
     bool InfiniteGold() { return s_infiniteGold.load(std::memory_order_relaxed) != 0; }

@@ -28,6 +28,8 @@
 extern "C" void __imp__sub_823CEFC0(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__sub_823C6F38(PPCContext& ctx, uint8_t* base);
 
+namespace cbgh::cheats { void RunCommands(PPCContext ctx, uint8_t* base); }
+
 namespace
 {
     std::atomic<double> s_gameSeconds{ 0 }, s_realSeconds{ 0 };
@@ -71,6 +73,7 @@ PPC_FUNC(sub_823CEFC0)
 
 PPC_FUNC(sub_823C6F38)
 {
+    cbgh::cheats::RunCommands(ctx, base);
     static uint64_t last = 0;   // game thread only
     static const bool exact = Unlock() && std::getenv("CBGH_OLD_CLOCK") == nullptr;
     uint32_t object = ctx.r3.u32;
