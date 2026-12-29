@@ -740,39 +740,38 @@ namespace cbgh::prompts
         }
     }
 
-    // The two pictures with the game's buttons (cbgh_prompt_icons.h), at 2 to 4 times their size.
+    // The picture with the game's buttons (cbgh_prompt_icons.h), at 2 to 4 times its size.
     bool ButtonTexture(uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian, uint32_t pitch,
                        const uint8_t* data, uint32_t& scale, std::vector<uint8_t>* rgba)
     {
         using namespace cbgh::icons;
         static const bool s_off = std::getenv("CBGH_NO_HD_TEXTURES") != nullptr;
-        if (s_off || format != 6 || !data || w != uint32_t(kSide) || h != uint32_t(kSide))
+        if (s_off || format != 20 || !data || w != uint32_t(kSide) || h != uint32_t(kSide))
             return false;
         std::vector<uint8_t> lin;
         uint64_t hash;
         if (!LinearBlocks(format, w, h, tiled, endian, pitch, data, lin, hash))
             return false;
-        const Sheet sheet = hash == 0xE7B2B5F9D1787E98ull ? Sheet::Menu : hash == 0x3788E910A3A77366ull ? Sheet::Hud : Sheet::None;
         if (!rgba)
         {
             // Whichever style is chosen now, so another can be chosen later.
-            if (sheet == Sheet::None)
+            if (hash != kSheetHash)
                 return false;
             scale = uint32_t(std::clamp(cbgh::options::RunningResolutionScale() + 1, 2, 4));
             return true;
         }
         std::vector<cbgh::prompt_art::Rgba> px(size_t(w) * h);
-        for (size_t i = 0; i < px.size(); i++)
-            px[i] = { lin[i * 4 + 2], lin[i * 4 + 1], lin[i * 4], lin[i * 4 + 3] };
+        cbgh::prompt_art::DecodeDxt5(lin.data(), int(w), int(h), px.data());
+        if (hash != kSheetHash)   // something else is at that address now: only made larger
+        {
+            *rgba = std::move(Enlarge(px, kSide, kSide, int(scale)).px);
+            return true;
+        }
         const Art art = WantedArt();
         const Style style = art == Art::Xbox ? Style::Xbox : art == Art::PlayStation ? Style::PlayStation : Style::Keyboard;
-        // Sheet::None: something else is at that address now; it is only made larger.
-        *rgba = std::move(DrawSheet(sheet, style, int(scale), px, IconKey).px);
-        for (size_t i = 0; i + 3 < rgba->size(); i += 4)   // the fetch swizzle expects the guest's order, B G R A
-            std::swap((*rgba)[i], (*rgba)[i + 2]);
+        *rgba = std::move(DrawSheet(style, int(scale), px, IconKey).px);
         static const char* kArt[] = { "Xbox", "PlayStation", "keyboard / mouse" };
-        if (sheet != Sheet::None)
-            cbgh::Log("Prompts: buttons %s - %s", sheet == Sheet::Menu ? "in the menus" : "in play", kArt[int(art)]);
+        cbgh::Log("Prompts: buttons drawn - %s", kArt[int(art)]);
         return true;
     }
 #endif

@@ -1,13 +1,14 @@
-// Draws the game's two sheets of button pictures in every style, without the game (a TGA file).
+// Draws the game's sheet of button pictures in every style, without the game (a TGA file).
 //   clang++ -std=c++20 -O2 -I runtime/src tools/button_sheet.cpp -o button_sheet
-//   button_sheet out.tga menu.rgba hud.rgba       (the game's own, 256 x 256, from your disc; may be left out)
+//   button_sheet out.tga sheet.rgba       (the game's own, 512 x 512, from your disc; may be left out)
 #include "cbgh_prompt_icons.h"
 
 using namespace cbgh::icons;
 
 int main(int argc, char** argv)
 {
-    constexpr int kScale = 3, S = kSide * kScale, W = S * 4, H = S * 2;
+    // The game's own first, then Xbox, PlayStation and keyboard, five rows of each.
+    constexpr int kScale = 2, W = kSide * kScale * 2, R = 5 * kCell * kScale, H = R * 2;
     std::vector<uint8_t> out(size_t(W) * H * 4, 0);
     auto keys = [](const char* pad, Label& l) {
         static const struct { const char *pad, *text; int mouse; } k[] = {
@@ -24,17 +25,14 @@ int main(int argc, char** argv)
             }
         return false;
     };
-    for (int k = 0; k < 2; k++)
+    std::vector<Rgba> game(size_t(kSide) * kSide);
+    if (FILE* f = argc > 2 ? std::fopen(argv[2], "rb") : nullptr)
+        std::fread(game.data(), 4, game.size(), f), std::fclose(f);
+    for (int st = -1; st < 3; st++)
     {
-        std::vector<Rgba> game(size_t(kSide) * kSide);
-        if (FILE* f = argc > 2 + k ? std::fopen(argv[2 + k], "rb") : nullptr)
-            std::fread(game.data(), 4, game.size(), f), std::fclose(f);
-        for (int st = -1; st < 3; st++)
-        {
-            const Canvas c = DrawSheet(st < 0 ? Sheet::None : k ? Sheet::Hud : Sheet::Menu, Style(std::max(st, 0)), kScale, game, keys);
-            for (int y = 0; y < c.h; y++)
-                std::memcpy(&out[(size_t(k * S + y) * W + (st + 1) * S) * 4], &c.px[size_t(y) * c.w * 4], size_t(c.w) * 4);
-        }
+        const Canvas c = st < 0 ? Enlarge(game, kSide, kSide, kScale) : DrawSheet(Style(st), kScale, game, keys);
+        for (int y = 0; y < R; y++)
+            std::memcpy(&out[(size_t((st + 1) / 2 * R + y) * W + (st + 1) % 2 * kSide * kScale) * 4], &c.px[size_t(y) * c.w * 4], size_t(c.w) * 4);
     }
     for (size_t i = 0; i < out.size(); i += 4)
         std::swap(out[i], out[i + 2]);
