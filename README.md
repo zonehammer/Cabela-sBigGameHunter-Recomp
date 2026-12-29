@@ -129,7 +129,7 @@ for x64, then run on a small runtime that plays the part of the console.
 
 ## Credits
 
-- The artwork and icons were supplied for this project.
+- Artwork and icons: Jeffazz.
 - [XenonRecomp](https://github.com/hedge-dev/XenonRecomp) (hedge-dev): the recompiler.
 - [Xenia Canary](https://github.com/xenia-canary/xenia-canary): the resolve readback /
   downscale and the reference for host occlusion queries.
