@@ -67,3 +67,12 @@ Checked: all 17 career maps and 35 instant hunts open without a crash, 32 starts
 30 to 240 FPS at the right speed, 21:9 and 32:9.
 Not checked: hunts and seasons from start to finish, long sessions, a real ultrawide monitor, the F1 menu with a real controller,
 unnoticed and all equipment compared on and off, DLC, sound by ear, handhelds, Linux.
+
+## Losing the graphics card (GitHub issue 1, 30 December 2026)
+
+- An RTX 5090 at 4K and 144 FPS lost Direct3D after 18 minutes. The cause of the loss is unknown: 0.1.0 did not log it.
+- Xenia's `FatalError` then called `std::exit`, which destroys globals while the guest, audio and vblank threads use them.
+  Sign in a log: several threads fault within 20 ms at host addresses below 0x200, then only STALL lines.
+- From 0.1.1 `ShowSimpleMessageBox` (`xenia_bridge.cpp`) logs `GetDeviceRemovedReason`, shows a message and ends the
+  process. The game does not recover the card.
+- Tests: `CBGH_TEST_GPU_LOSS=<seconds>` takes the card away; `CBGH_OLD_FATAL_EXIT=1` brings the old way out back.

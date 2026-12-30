@@ -176,6 +176,8 @@ namespace cbgh::gamesettings
 }
 #endif
 
+namespace cbgh { static std::string GraphicsLossReason(); }   // empty while the graphics card answers
+
 namespace xe
 {
     void* Memory::RegisterPhysicalMemoryInvalidationCallback(PhysicalMemoryInvalidationCallback callback,
@@ -207,12 +209,31 @@ namespace xe
         }
     }
 
-    // No native message boxes: log and carry on (FatalError aborts afterwards).
+    // Messages go to the log. An error is FatalError's, and ends the game here:
+    // Xenia's std::exit would destroy globals under the threads still running,
+    // which crash in turn and leave the game hanging (GitHub issue 1).
     void ShowSimpleMessageBox(SimpleMessageBoxType type, std::string_view message)
     {
         std::string text = "Xenia GPU: ";
         text.append(message);
         cbgh::renderer_host::Log(text.c_str());
+        static const bool oldExit = std::getenv("CBGH_OLD_FATAL_EXIT") != nullptr;   // a test: Xenia's own way out
+        if (type != SimpleMessageBoxType::Error || oldExit)
+            return;
+        std::string loss = cbgh::GraphicsLossReason();
+        std::string shown;
+        if (loss.empty())
+            shown = "The graphics could not be used:\n\n" + std::string(message);
+        else
+        {
+            cbgh::renderer_host::Log(("Renderer: the graphics card stopped answering the game: " + loss).c_str());
+            shown = "The game lost its connection to the graphics card and has to close.\n\nReason: " + loss +
+                    "\n\nThis can come from the graphics driver, an overclock, or a fault in this port. If it keeps "
+                    "happening, please report it with the launcher's bug report.";
+        }
+        // From a thread of its own: this one may be the window's, in the middle of a paint.
+        std::thread([&] { cbgh::os::ShowFatalMessage(shown.c_str()); }).join();
+        cbgh::os::ExitProcess(1);
     }
     void LaunchWebBrowser(const std::string_view) {}
     void LaunchFileExplorer(const std::filesystem::path&) {}
@@ -3309,6 +3330,37 @@ namespace cbgh::hdmap
                  const uint8_t* data, uint32_t& scale, std::vector<uint8_t>* rgba);   // qt_hdmap.cpp
 }
 
+namespace cbgh
+{
+    // Why Windows took the graphics card away (empty while it still answers).
+    static std::string GraphicsLossReason()
+    {
+#if CBGH_HAVE_D3D12
+        if (!s_graphics || std::strcmp(s_backend, "Direct3D 12") != 0 || !s_graphics->provider())
+            return {};
+        ID3D12Device* device = static_cast<xe::ui::d3d12::D3D12Provider*>(s_graphics->provider())->GetDevice();
+        HRESULT hr = device ? device->GetDeviceRemovedReason() : S_OK;
+        if (SUCCEEDED(hr))
+            return {};
+        const char* what = "unknown";
+        switch (uint32_t(hr))
+        {
+        case 0x887A0005: what = "the card or its driver was removed, reset or updated (DEVICE_REMOVED)"; break;
+        case 0x887A0006: what = "the card took too long over the game's work (DEVICE_HUNG)"; break;
+        case 0x887A0007: what = "the card was reset after a bad command (DEVICE_RESET)"; break;
+        case 0x887A0020: what = "the graphics driver failed (DRIVER_INTERNAL_ERROR)"; break;
+        case 0x887A0001: what = "the game sent the card something it doesn't accept (INVALID_CALL)"; break;
+        case 0x8007000E: what = "out of memory (E_OUTOFMEMORY)"; break;
+        }
+        char code[24];
+        std::snprintf(code, sizeof(code), ", code 0x%08X", unsigned(hr));
+        return std::string(what) + code;
+#else
+        return {};
+#endif
+    }
+}
+
 namespace cbgh::renderer
 {
     bool DecodePng(const std::vector<uint8_t>& png, int& w, int& h, std::vector<uint8_t>& rgba)
@@ -3433,9 +3485,9 @@ namespace cbgh::renderer
             cvars::texture_cache_memory_limit_hard = hard;
             char text[256];
             std::snprintf(text, sizeof(text),
-                          "Renderer: %s, %llu MB video memory (%llu MB available to the game); texture cache %u / %u MB",
+                          "Renderer: %s, %llu MB video memory (%llu MB available to the game), driver %s; texture cache %u / %u MB",
                           gpu.found ? gpu.name.c_str() : "graphics card unknown", (unsigned long long)gpu.dedicatedMB,
-                          (unsigned long long)gpu.budgetMB, soft, hard);
+                          (unsigned long long)gpu.budgetMB, gpu.driver.empty() ? "unknown" : gpu.driver.c_str(), soft, hard);
             cbgh::renderer_host::Log(text);
         }
         if (const char* level = std::getenv("CBGH_GPU_LOG_LEVEL"))
@@ -3652,6 +3704,21 @@ namespace cbgh::renderer
         }
 #endif
         s_running = true;
+#if CBGH_HAVE_D3D12
+        // A test: take the graphics card away after so many seconds, as Windows does after a driver fault.
+        if (std::getenv("CBGH_TEST_GPU_LOSS") && std::strcmp(s_backend, "Direct3D 12") == 0)
+            renderer_host::StartThread([](void*) {
+                cbgh::os::SleepNs(uint64_t(std::max(1, std::atoi(std::getenv("CBGH_TEST_GPU_LOSS")))) * 1000000000ull);
+                ID3D12Device5* device = nullptr;
+                auto* provider = static_cast<xe::ui::d3d12::D3D12Provider*>(s_graphics->provider());
+                if (SUCCEEDED(provider->GetDevice()->QueryInterface(IID_PPV_ARGS(&device))))
+                {
+                    renderer_host::Log("Renderer: a test takes the graphics card away now");
+                    device->RemoveDevice();
+                    device->Release();
+                }
+            }, nullptr, "GPU loss test");
+#endif
         char text[160];
         std::snprintf(text, sizeof(text), "Renderer: Xenia GPU emulation on %s started (%s)", s_backend, s_graphics->name().c_str());
         renderer_host::Log(text);

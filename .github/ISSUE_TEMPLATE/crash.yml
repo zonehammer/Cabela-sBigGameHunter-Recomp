@@ -45,7 +45,7 @@ body:
     attributes:
       label: Logs
       description: |
-        Drag in the zip from **Report a bug...** in the launcher (CBGH-bug-report-*.zip: cbgh.log, cbgh.ini and system info).
-        Or attach `cbgh.log` from next to CBGHRecomp.exe. Please run the game once more after the problem before attaching, if it reset the log.
+        Drag in the zip from **Report a bug...** in the launcher (CBGH-bug-report-*.zip: the logs of the last two runs, cbgh.ini and system info).
+        Or attach `cbgh.log` and `xenia_gpu.log` from next to CBGHRecomp.exe. If you have started the game again since, attach `cbgh_prev.log` and `xenia_gpu_prev.log` instead.
     validations:
       required: true

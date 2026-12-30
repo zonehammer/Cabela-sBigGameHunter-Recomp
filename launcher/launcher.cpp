@@ -1054,7 +1054,7 @@ namespace
         fs::path dir = s_dir / L"bug-report";
         fs::remove_all(dir, ec);
         fs::create_directories(dir, ec);
-        for (const wchar_t* name : { L"cbgh.log", L"cbgh.ini", L"xenia_gpu.log", L"profile.txt" })
+        for (const wchar_t* name : { L"cbgh.log", L"cbgh_prev.log", L"cbgh.ini", L"xenia_gpu.log", L"xenia_gpu_prev.log", L"profile.txt" })
             if (fs::exists(s_dir / name, ec))
                 fs::copy_file(s_dir / name, dir / name, fs::copy_options::overwrite_existing, ec);
         {

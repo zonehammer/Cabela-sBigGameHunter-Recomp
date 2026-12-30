@@ -65,7 +65,7 @@ At 21:9:
 
 ## Status
 
-**Version 0.1.0, the first one.** The game starts, begins a new career, saves, loads and plays. Each of the 17 career maps
+**Version 0.1.1.** The game starts, begins a new career, saves, loads and plays. Each of the 17 career maps
 and 35 instant hunts has been opened for a moment, and the game runs at the same speed from 30 to 240 FPS.
 Nobody has played it from start to finish yet, so please
 [report](https://github.com/zonehammer/Cabela-sBigGameHunter-Recomp/issues) what you find.
@@ -74,6 +74,12 @@ Not tested yet: finishing hunts and seasons one after another, long sessions, a 
 Linux. Two cheats, unnoticed and all equipment, have not been compared with and without. Online features aren't supported.
 
 Only the disc for the USA and Europe is supported (title ID 41560800, media ID 07DF5897). It is in English only.
+
+### What's new in 0.1.1
+
+- If Windows drops the connection to the graphics card, the game now closes with a message that gives the reason. 0.1.0
+  crashed and hung there, with nothing in the log to say why. The dropped connection itself is not fixed yet.
+- The launcher's bug report also has the logs of the run before, and the log has the graphics driver's version.
 
 ## Installing (Windows 10/11, 64-bit)
 

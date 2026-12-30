@@ -24,6 +24,7 @@ namespace cbgh::gpu_info
         uint32_t vendor = 0;
         uint64_t dedicatedMB = 0;   // video memory on the card (small for integrated graphics)
         uint64_t budgetMB = 0;      // what the system lets this process use there
+        std::string driver;         // the driver's version as Windows gives it (NVIDIA: 32.0.15.9100 is 591.00)
     };
 
 #ifdef _WIN32
@@ -72,6 +73,10 @@ namespace cbgh::gpu_info
             info.vendor = desc.VendorId;
             info.dedicatedMB = desc.DedicatedVideoMemory >> 20;
         }
+        LARGE_INTEGER version;
+        if (SUCCEEDED(adapter->CheckInterfaceSupport(__uuidof(IDXGIDevice), &version)))
+            info.driver = std::to_string(HIWORD(version.HighPart)) + "." + std::to_string(LOWORD(version.HighPart)) + "." +
+                          std::to_string(HIWORD(version.LowPart)) + "." + std::to_string(LOWORD(version.LowPart));
         IDXGIAdapter3* adapter3 = nullptr;
         if (SUCCEEDED(adapter->QueryInterface(IID_PPV_ARGS(&adapter3))))
         {
